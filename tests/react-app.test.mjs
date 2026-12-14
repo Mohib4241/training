@@ -86,3 +86,11 @@ test('a page change resets the menu and the scroll, and only a page change does'
   assert.match(source,/scrollTo\(\{top:0,behavior:'instant'\}\);\},\[place\]\)/,'the reset runs when the page changes, not on every address change');
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test('Home, and the two Hard Services lists, carry the place for the guide controls and no building background',async()=>{
+ const {renderToStaticMarkup}=await import('react-dom/server');const {createElement}=await import('react');
+ const {HomePage}=await import('../src/views/pages/HomePage.jsx'),{CataloguePage}=await import('../src/views/pages/CataloguePage.jsx');
+ const home=renderToStaticMarkup(createElement(HomePage));
+ assert.match(home,/id="home-guide-host"/);assert.match(home,/data-guide="home-open"/);assert.match(home,/data-guide="home-sections"/);assert.doesNotMatch(home,/skyline|building/i);
+ for(const inspection of [false,true])assert.match(renderToStaticMarkup(createElement(CataloguePage,{inspection})),/data-guide="index-cards"/);
+});

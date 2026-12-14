@@ -8,6 +8,7 @@ import {isHidden,layerOf} from '../../look/layers.jsx';
 import {revealOpening,runView} from '../../look/motion.jsx';
 import {faultsFor} from '../../look/faults.jsx';
 import {loadModule} from './load.jsx';
+import {whenPresent} from '../../../controllers/autoguide.jsx';
 
 export function createVacuumScreen(host){
 const {guidance,loadLab}=host,$=id=>document.getElementById(id);
@@ -98,7 +99,7 @@ function vacuumTourEnd(preserve){if(!preserve)guidance.setFocused(true);if(!pres
 // Tour targets on the 3D checklist, looked up when the tour reaches them (the 3D view mounts after the page opens).
 const inPractice=selector=>$('maintenance-practice').querySelector(selector)||$('maintenance-practice');
 const maintenanceTargets={get canvas(){return inPractice('.s3-stage');},get tasks(){return inPractice('.s3-tabs');},get lesson(){return inPractice('.s3-modes');},get practice(){return inPractice('.s3-stage');}};
-function configureVacuum(maintenanceView=false){guidance.setMachine({...machine,parts},{maintenance:maintenanceView,autoGuide:!maintenanceView,ready:maintenanceView?undefined:Promise.all([ensureViewer(),ensureUi()]).then(([,controls])=>controls?.whenLoaded()),toolbarHost:$('vacuum-guides-host'),dock:!maintenanceView,focused:true,targets:maintenanceView?maintenanceTargets:{canvas:$('machine'),get camera(){return ui?.cameraGroup||$('viewport');},get inside(){return ui?.insideButton||$('machine');},startup:$('startup-panel'),get maintenance(){return ui?.slot.querySelector('[data-step=maintenance]')||$('viewport');}},onGuideOpen:()=>{if(maintenanceView)maintenance?.pause();},onTourStart:maintenanceView?undefined:vacuumTourStart,onTourFrame:maintenanceView?undefined:vacuumTourFrame,onTourEnd:maintenanceView?undefined:vacuumTourEnd,onAutoRotate:value=>{state.autoRotate=value;render();},onPanels:value=>ui?.setFocus(value)});}
+function configureVacuum(maintenanceView=false){guidance.setMachine({...machine,parts},{maintenance:maintenanceView,autoGuide:true,ready:maintenanceView?whenPresent(()=>$('maintenance-practice').querySelector('.s3-stage'),4000):Promise.all([ensureViewer(),ensureUi()]).then(([,controls])=>controls?.whenLoaded()),toolbarHost:$('vacuum-guides-host'),dock:!maintenanceView,focused:true,targets:maintenanceView?maintenanceTargets:{canvas:$('machine'),get camera(){return ui?.cameraGroup||$('viewport');},get inside(){return ui?.insideButton||$('machine');},startup:$('startup-panel'),get maintenance(){return ui?.slot.querySelector('[data-step=maintenance]')||$('viewport');}},onGuideOpen:()=>{if(maintenanceView)maintenance?.pause();},onTourStart:maintenanceView?undefined:vacuumTourStart,onTourFrame:maintenanceView?undefined:vacuumTourFrame,onTourEnd:maintenanceView?undefined:vacuumTourEnd,onAutoRotate:value=>{state.autoRotate=value;render();},onPanels:value=>ui?.setFocus(value)});}
 function loadVacuum(id){if(!Object.hasOwn(vacuumModules,id))id='dry-vacuum';if(machine.id!==id){machine=vacuumModules[id];parts=machine.parts;const focusDim=state.focusDim;state=initialState(id);state.focusDim=focusDim;for(const input of document.querySelectorAll('#operator-checks input'))input.checked=false;updateChecks();viewer?.clearHover();viewer?.resetDust();viewer?.cameraAction('reset');}buildVacuumContent();render();}
 
 function buildVacuumContent(){

@@ -122,3 +122,9 @@ test('the practice tabs: the step numbers read at 4.5:1 on both the idle and the
  assert.ok(contrast(pressed[1],pressedBg[1])>=4.5,`pressed step number ${pressed[1]} on ${pressedBg[1]} is ${contrast(pressed[1],pressedBg[1]).toFixed(2)}:1`);
  assert.equal(pressedBg[1],'#0b1f3a','the pressed tab is the sidebar navy');
 });
+
+test('the guide card and the tap button follow the brand colours and carry no image',()=>{
+ const css=readFileSync(join(fileURLToPath(new URL('..',import.meta.url)),'src/views/styles/style.css'),'utf8');
+ const block=css.slice(css.indexOf('.tour-card{'));
+ assert.match(block,/\.guide-tap\{[^}]*#6455de/);assert.doesNotMatch(block,/url\(/,'no raster image in the guide styles');
+});

@@ -171,3 +171,12 @@ test('/sw.js is JavaScript on GET, HEAD, and conditional requests (200 and 304),
   assert.equal(cond.headers.get('content-security-policy'),first.headers.get('content-security-policy'));
  }
 });
+
+test('the page tours and the Hinglish clips stay out of the first load',()=>{
+ const eager=eagerCode();
+ assert.doesNotMatch(eager,/Tap to start the guide|pageTour|This short tour shows you around/,'the guide and the tour lines are lazy');
+ // the clips themselves are files fetched when a step is spoken; only their names (a small manifest) travel with the shared code
+ assert.ok(chunks.some(url=>/Tap to start the guide/.test(read(url))),'the guide is in a lazy chunk');
+ assert.ok(chunks.some(url=>/This short tour shows you around/.test(read(url))),'the Home tour is in a lazy chunk');
+ assert.ok(everyFile.filter(name=>/^\/audio\/hi-/.test(name)).length>=29||everyFile.filter(name=>/\/audio\/hi-/.test(name)).length>=29,'the Hinglish clips are shipped as files');
+});

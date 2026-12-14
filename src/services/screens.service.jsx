@@ -2,7 +2,8 @@
 // render inside it. The service creates each one once, in a node it keeps, moves that node into the page React gives it, and
 // frees the GPU when the learner leaves. Nothing here is loaded until the first equipment page opens.
 import vacuumMarkup from '../views/equipment/screens/vacuum-markup.html';
-import {mountGuidance} from '../controllers/guidance.jsx';
+import {sharedGuide,existingGuide,placeGuide,parkGuide} from './guide.service.jsx';
+import {enterVisit,leaveVisit,visitKey} from '../controllers/autoguide.jsx';
 import {createLabLoader} from '../views/equipment/screens/load.jsx';
 import {createVacuumScreen} from '../views/equipment/screens/vacuum-screen.jsx';
 import {showScrubber} from '../views/equipment/screens/scrubber-screen.jsx';
@@ -11,15 +12,11 @@ const SECTIONS={vacuum:'module',hardlab:'hard-lab',scrubber:'scrubber-lab'};
 export const screenKind=page=>page==='module'||page==='soft-checklist'?'vacuum':page;
 
 export function createScreenService({navigate}){
- let token=0,route=null,guidance=null,guideNode=null,vacuum=null,hardLab=null,scrubber=null;
+ let token=0,route=null,vacuum=null,hardLab=null,scrubber=null;
  const nodes={},loadLab=createLabLoader(()=>token);
  // Screens off the page wait here. They stay in the document, because a screen may still repaint (a resize or a new part selected, say).
  const parking=document.createElement('div');parking.hidden=true;parking.id='screen-parking';document.body.append(parking);
  const park=node=>{if(node.parentElement!==parking)parking.append(node);};
- function guide(){
-  if(!guidance){guideNode=document.createElement('div');guideNode.id='machine-guidance';parking.append(guideNode);guidance=mountGuidance(guideNode);}
-  return guidance;
- }
  function nodeFor(kind){
   if(nodes[kind])return nodes[kind];
   // the vacuum's markup has one source: screens/vacuum-markup.html
@@ -28,11 +25,12 @@ export function createScreenService({navigate}){
  }
  return {
   show(host,next,{practiseCleaning=false}={}){
-   const at=++token,kind=screenKind(next.page),node=nodeFor(kind),narrator=guide();route=next;
+   const at=++token,kind=screenKind(next.page),node=nodeFor(kind),narrator=sharedGuide();route=next;
    narrator.setMachine(null);   // whatever the guide was saying stops as soon as the page is left
+   enterVisit(visitKey(next));   // arriving on a page: the guide may start by itself once for this visit
    if(kind!=='hardlab')hardLab?.release();if(kind!=='scrubber')scrubber?.release();vacuum?.leave(next.page);
    // moved only when needed: re-inserting a node would drop focus and scroll position
-   if(guideNode.parentElement!==host)host.prepend(guideNode);
+   placeGuide(host);
    for(const other of Object.values(nodes))if(other!==node)park(other);
    if(node.parentElement!==host)host.append(node);
    if(kind==='vacuum'){
@@ -57,9 +55,9 @@ export function createScreenService({navigate}){
   // leaving the equipment pages altogether
   hide(){
    token++;route=null;
-   guidance?.setMachine(null);hardLab?.release();scrubber?.release();vacuum?.leave('home');
+   existingGuide()?.setMachine(null);leaveVisit();hardLab?.release();scrubber?.release();vacuum?.leave('home');
    for(const node of Object.values(nodes))park(node);
-   if(guideNode)park(guideNode);
+   parkGuide();
   }
  };
 }

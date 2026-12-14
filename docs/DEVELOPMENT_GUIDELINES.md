@@ -3,7 +3,7 @@
 ## 1. Language and style
 
 - ES modules, `const`/`let`, JSX files end in `.jsx`. The code is dense; comments say why, not what.
-- English only, plain and short. Mouse and touch only.
+- English, plain and short, everywhere except the voice guide, which also speaks Hinglish (guide files only). Mouse and touch only.
 - Write no manufacturer or model names in Soft or Hard Services text. Head specs with "Typical ...".
 - Never add co-author or tool-attribution trailers to files or commits.
 

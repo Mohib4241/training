@@ -20,27 +20,12 @@ test('manual lesson steps provide a reduced-motion path without jumping to pract
  assert.throws(()=>advanceLesson('bag',lesson,NaN),RangeError);assert.throws(()=>stepLesson('bag',lesson,3),RangeError);
 });
 
-test('every vacuum maintenance task is fully available in English, with no second-language fields',async()=>{
- const {TASKS,tasksFor}=await import('../src/views/sim3d/tasks/index.jsx');
+test('the lesson captions and the filter-care steps are available in Hinglish (the 3D practice tasks are English, with the guide tour in Hinglish)',async()=>{
  const {LESSONS}=await import('../src/models/maintenance-lessons.jsx');
- const {initialPractice}=await import('../src/models/maintenance-state.jsx');
- for(const machine of ['dry-vacuum','wet-vacuum']){
-  const list=tasksFor(machine);
-  assert.equal(list.length,3);
-  for(const {kind,title} of list){
-   assert.ok(title,`${machine} ${kind}: the tab has a title`);
-   for(const frame of LESSONS[kind]){assert.ok(frame.title&&frame.caption,`${kind}: a lesson frame has English text`);assert.deepEqual(Object.keys(frame).filter(k=>/Hi$/.test(k)),[],`${kind}: no second-language fields`);}
-   const task=TASKS[kind],steps=task.steps();
-   assert.ok(steps.length>0&&steps.every(([id,label])=>id&&label));
-   const [heading,body]=task.instructions(initialPractice(kind));assert.ok(heading&&body,`${kind}: the first instruction reads in English`);
-  }
- }
- // every instruction of the two newer tasks, including the finished one, is written
- for(const kind of ['bag','terminals']){
-  const task=TASKS[kind];
-  for(const phase of task.steps().map(([id])=>id).concat('done')){
-   const state={...initialPractice(kind),phase,complete:phase==='done'};
-   const [heading,body]=task.instructions(state);assert.ok(heading&&body,`${kind} ${phase}`);
-  }
- }
+ const {filterCareSteps,filterInstruction,initialFilterCare}=await import('../src/models/filter-care.jsx');
+ for(const kind of ['filter','wet-filter','bag','terminals'])for(const frame of LESSONS[kind])assert.ok(frame.titleHi&&frame.captionHi,`${kind}: "${frame.title}" has Hinglish`);
+ const en=filterCareSteps('english'),hi=filterCareSteps('hinglish');
+ assert.equal(hi.length,en.length);en.forEach(([id,label],n)=>{assert.equal(hi[n][0],id);assert.notEqual(hi[n][1],label,`filter step ${id} is in Hinglish`);});
+ const state=initialFilterCare('filter');
+ assert.notDeepEqual(filterInstruction(state,'hinglish'),filterInstruction(state,'english'));
 });

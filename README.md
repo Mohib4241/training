@@ -3,7 +3,7 @@
 A training tool for facilities-management (FM) teams, in two services: **Soft Services** and **Hard Services**.
 
 1. **Learn the equipment.** Machines as 3D models you can turn, open out and run: a dry and a wet vacuum cleaner and a scrubber (Soft Services), and the Hard Services machines (motors, an alternator, an insulation tester, a multimeter and HVAC). The training names no maker and no model: every machine is a general example and its figures are typical ones.
-2. **Practise maintenance.** Each maintenance task is shown first by two demonstration hands, then done step by step with the mouse or touch. A voice guide reads the steps in English.
+2. **Practise maintenance.** Each maintenance task is shown first by two demonstration hands, then done step by step with the mouse or touch. A voice guide reads the steps in English or Hinglish.
 3. **Work the checklists.** Inspection and maintenance checklists for every machine.
 
 Everything is drawn in code. The site ships no photos and uses no camera or microphone. Scripts, styles and fonts come from this site only, and the page makes no request to any other address.
@@ -11,6 +11,16 @@ Everything is drawn in code. The site ships no photos and uses no camera or micr
 ## Open to everyone
 
 There is no sign-in. Anyone who opens the site sees the Home page, Soft Services and Hard Services, and can open every machine, lesson and checklist.
+
+## The voice guide (English and Hinglish)
+
+The guide is a spoken, highlighted tour: a ring goes round the control being explained, the words stay on a small card (Back, Next, Stop) and the voice reads them.
+
+- **It starts by itself.** On arriving at Home, a machine page, a maintenance checklist, or the Hard Services equipment and checklist lists, the tour begins about 0.75 s after the page is ready. Esc, **Stop guide** or the card's **Stop** ends it; pressing or typing on the page yourself before it starts cancels it for that visit. It starts once per visit, never in a hidden tab and never with reduced motion. **Auto guide: On/Off** in the guide controls turns it off for good (saved in the browser).
+- **Languages.** The default is **Hinglish** (Hindi words in Roman letters on screen, a Hindi voice); the language list in the guide controls switches to English, and a saved choice is kept. Hinglish exists only in the guide: every other screen is English.
+- **Sound is locked on a cold first load.** Browsers allow sound only after a tap or key press. If the guide starts before that, it shows a **Tap to start the guide** button and waits for the tap. Moving around the app by clicking never hits this.
+- **Recordings.** Hinglish lines are recorded clips (`src/assets/audio/hi-<hash>.mp3`, fetched only when a step is spoken, so they are not part of the first load). Machine lines in English have clips too; **English lines of the Home and Hard Services list tours have no clip, and the browser voice reads them.** A line is found by a hash of its exact words, so a changed line has no clip until it is recorded again.
+- **Recording missing Hinglish clips** with nothing to download, on a Mac: `node --import ./scripts/jsx-loader.mjs scripts/make-guide-audio-say.mjs` (uses the built-in Hindi voice `say -v Lekha` and `ffmpeg`; existing clips are kept; delete a file to record it again). `scripts/make-guide-audio.py` is the older, model-based recorder.
 
 ## Run it
 
@@ -48,7 +58,7 @@ Every page has its own address, so back, forward, reload and shared links work.
 |---|---|---|
 | Model | `src/models/` | Routes, catalogue and lesson content. Pure data and rules, no React. |
 | View | `src/views/` | Layout, pages, equipment screens, 3D viewers, the shared 3D look (`look/`) and styles. |
-| Controller | `src/controllers/` | Router, shell, the install prompt, the voice guide. |
+| Controller | `src/controllers/` | Router, shell, the install prompt, the voice guide, and `autoguide` (when the guide starts by itself). |
 | Service | `src/services/` | The service worker and install prompt, lazy screen loading, guide audio. |
 
 ```text
@@ -56,7 +66,7 @@ src/App.jsx, src/main.jsx       composition root and entry point (src/sw.js is t
 src/models/                     route.model, catalogue.model, content ...
 src/views/                      layout/ pages/ screens/ equipment/ sim3d/ look/ components/ styles/
 src/controllers/                router, shell, install, guidance, intent, screen
-src/services/                   pwa.service, screens.service, guide-audio
+src/services/                   pwa.service, screens.service, guide.service, pagetour.service, guide-audio
 src/assets/                     favicon.svg, icon.svg, audio/ (voice-guide clips)
 build.mjs, server.mjs           esbuild build into dist/, and the static server with security headers
 render.yaml                     Render static site (same headers as server.mjs)

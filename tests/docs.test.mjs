@@ -49,3 +49,11 @@ test('render.yaml and server.mjs carry the same Content-Security-Policy',()=>{
  assert.ok(csp(read('render.yaml')));
  assert.equal(csp(read('render.yaml')),csp(read('server.mjs')));
 });
+
+test('the README describes the guide: English and Hinglish, auto start, the tap button and the clips',()=>{
+ const readme=read('README.md');
+ assert.match(readme,/English or Hinglish/);assert.match(readme,/Auto guide: On\/Off/);assert.match(readme,/Tap to start the guide/);
+ assert.match(readme,/no clip, and the browser voice reads them/);assert.match(readme,/make-guide-audio-say\.mjs/);
+ assert.doesNotMatch(readme,/in English\.\s*$/m,'the old English-only sentence is gone');
+ assert.ok(existsSync(join(root,'scripts/make-guide-audio-say.mjs')));
+});

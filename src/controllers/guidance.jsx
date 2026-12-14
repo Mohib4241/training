@@ -1,4 +1,5 @@
-import {guideFrames,moveGuide,partNameSpeech} from '../models/guide-content.jsx';
+import {GUIDE_LANGUAGES,DEFAULT_GUIDE_LANGUAGE,guideFrames,moveGuide,partNameSpeech} from '../models/guide-content.jsx';
+import {AUTO_DELAY_MS,autoGuidePreference,saveAutoGuidePreference,currentVisit,decideAutoStart,markTouched} from './autoguide.jsx';
 import {findClip} from '../services/guide-audio.jsx';
 // Speech is sent in short pieces, split at sentence ends (then commas, then words): Chromium can stop a long utterance
 // part-way (around 15 seconds), and a sentence boundary is a natural place to pause.
@@ -6,7 +7,7 @@ const CHUNK=180;
 // how long the cursor rests on a part before its name is spoken (short, so it feels immediate, but not on every pass)
 export const HOVER_MS=110;
 export function speechChunks(text){
- const sentences=String(text).trim().replace(/\s+/g,' ').match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g)||[];
+ const sentences=String(text).trim().replace(/\s+/g,' ').match(/[^.!?।]+[.!?।]+["')\]]*\s*|[^.!?।]+$/g)||[];
  const pieces=[];
  for(const sentence of sentences.map(s=>s.trim()).filter(Boolean)){
   if(sentence.length<=CHUNK){pieces.push(sentence);continue;}
@@ -18,15 +19,14 @@ export function speechChunks(text){
  const chunks=[];for(const piece of pieces){const last=chunks.at(-1);if(last!==undefined&&last.length+piece.length+1<=CHUNK*0.75)chunks[chunks.length-1]=last+' '+piece;else chunks.push(piece);}
  return chunks;
 }
-// The guide speaks English only: a British voice when one is installed, then any English voice.
-export function englishVoice(voices){
- const local=voices.filter(v=>v.localService),preferred=[/^en[-_]GB$/i,/^en[-_]/i];
+export function voiceForLanguage(voices,language){
+ const local=voices.filter(v=>v.localService),preferred=language==='hinglish'?[/^hi[-_]/i,/^en[-_]IN$/i,/^en[-_]/i]:[/^en[-_]GB$/i,/^en[-_]/i];
  for(const pattern of preferred){const voice=local.find(v=>pattern.test(v.lang))||voices.find(v=>pattern.test(v.lang));if(voice)return voice;}return null;
 }
-// Sound is on by default (English); a learner who turns it off stays off. Pure, so it can be tested.
+// Sound is on by default (in Hinglish until a language is chosen); a learner who turns it off stays off. Pure, so it can be tested.
 export const soundPreference=storage=>{try{return storage?.getItem('lv-guide-sound')!=='off';}catch{return true;}};
 export function createNarrator({synth=globalThis.speechSynthesis,Utterance=globalThis.SpeechSynthesisUtterance,onStatus=()=>{},onBlocked=()=>{},delay=setTimeout,clearDelay=clearTimeout,AudioPlayer=globalThis.Audio,watchDelay=(fn,ms)=>{const id=setTimeout(fn,ms);id?.unref?.();return id;},watchClear=clearTimeout}={}){
- const supported=Boolean(synth&&Utterance);let enabled=false,blocked=false,token=0,timer=null,watch=null,lastKey=null,current=null,voicesSettled=false,activeDone=null,pending=null,cancelledAt=-1e9,player=null,dropVoiceWait=()=>{};
+ const supported=Boolean(synth&&Utterance);let enabled=false,blocked=false,language='english',token=0,timer=null,watch=null,lastKey=null,current=null,voicesSettled=false,activeDone=null,pending=null,cancelledAt=-1e9,player=null,dropVoiceWait=()=>{};
  const now=()=>Date.now();
  const setBlocked=value=>{if(blocked!==value){blocked=value;onBlocked(value);}};
  // done(true) = the whole text was spoken (or could not be); done(false) = it was cut off by newer speech, stop() or a sound-off.
@@ -41,17 +41,18 @@ export function createNarrator({synth=globalThis.speechSynthesis,Utterance=globa
   synth.addEventListener('voiceschanged',finish);timer=delay(()=>{timer=null;finish();},400);
  }
  // clip: the address of a recording of exactly these words; it is played instead of the browser voice, which reads them only if the recording cannot be played.
- function speak(text,key='guide',onDone=null,clip=null){
+ // spokenIn: speak these words in this language's voice instead of the guide language's.
+ function speak(text,key='guide',spokenHi=null,onDone=null,clip=null,spokenIn=null){
   const explicit=typeof onDone==='function',callback=explicit?onDone:()=>{};
-  if(!enabled||!supported){callback(true);return false;}stop();lastKey=key;const run=token;let index=0,voice=null,chunks=[];
+  if(!enabled||!supported){callback(true);return false;}stop();lastKey=key;const run=token,tongue=spokenIn||language;let index=0,voice=null,chunks=[];
   const finish=ok=>{if(activeDone===callback)activeDone=null;callback(ok);};if(explicit)activeDone=callback;
-  function begin(voices){voice=englishVoice(voices);chunks=speechChunks(text);next();}
+  function begin(voices){voice=voiceForLanguage(voices,tongue);const useHindi=tongue==='hinglish'&&/^hi[-_]/i.test(voice?.lang||'');chunks=speechChunks(useHindi&&spokenHi?spokenHi:text);next();}
   function utter(chunk,attempt){
-   const u=current=new Utterance(chunk);let started=false;u.lang=voice?.lang||'en-GB';u.rate=.96;u.voice=voice;
+   const u=current=new Utterance(chunk);let started=false;u.lang=voice?.lang||(tongue==='hinglish'?'en-IN':'en-GB');u.rate=.96;u.voice=voice;
    u.onstart=()=>{started=true;if(watch!==null)watchClear(watch);watch=null;setBlocked(false);if(run===token)onStatus('Speaking · '+key);};
    u.onend=()=>{if(current===u)next();};
    u.onerror=e=>{if(run!==token||current!==u)return;current=null;
-    if(e.error==='not-allowed'){activeDone=null;if(explicit)pending={text,key,onDone:callback};setBlocked(true);onStatus('Sound is on. The voice starts as soon as the browser allows it.');return;}
+    if(e.error==='not-allowed'){activeDone=null;if(explicit)pending={text,key,spokenHi,onDone:callback,spokenIn};setBlocked(true);onStatus('Sound is on. The voice starts as soon as the browser allows it.');return;}
     if(!['canceled','interrupted'].includes(e.error)){onStatus('Audio unavailable. The visual guide still works.');finish(true);}};
    onStatus('Preparing voice · '+key);
    try{synth.resume?.();synth.speak(u);}catch{onStatus('Audio unavailable. The visual guide still works.');finish(true);return;}
@@ -69,7 +70,7 @@ export function createNarrator({synth=globalThis.speechSynthesis,Utterance=globa
    audio.onerror=unavailable;
    onStatus('Preparing voice · '+key);
    try{audio.src=clip;const played=audio.play();played?.catch?.(error=>{if(run!==token)return;
-    if(error?.name==='NotAllowedError'){activeDone=null;if(explicit)pending={text,key,onDone:callback,clip};setBlocked(true);onStatus('Sound is on. The voice starts as soon as the browser allows it.');return;}
+    if(error?.name==='NotAllowedError'){if(watch!==null)watchClear(watch);watch=null;activeDone=null;if(explicit)pending={text,key,spokenHi,onDone:callback,clip};setBlocked(true);onStatus('Sound is on. The voice starts as soon as the browser allows it.');return;}
     unavailable();});}catch{unavailable();return true;}
    // a recording that never starts (slow or broken connection) is replaced by the browser voice
    watch=watchDelay(()=>{watch=null;unavailable();},4000);
@@ -82,11 +83,11 @@ export function createNarrator({synth=globalThis.speechSynthesis,Utterance=globa
  // The later checks do nothing if something new has started speaking in the meantime.
  function silence(){stop();lastKey=null;const at=token;for(const ms of [120,450,1100])watchDelay(()=>{if(token!==at)return;if(player){try{player.pause();}catch{}}if(supported)try{synth.cancel();}catch{}},ms);}
  // after a click or key press the browser allows speech: say what was held back
- function retryBlocked(){if(!pending||!enabled||!supported)return false;const p=pending;pending=null;return speak(p.text,p.key,p.onDone,p.clip);}
- function hover(text,key){if(!enabled||!supported||key===lastKey)return;stop();lastKey=key;if(!key){onStatus('Ready · hover a part to hear its name.');return;}timer=delay(()=>{timer=null;speak(text,key);},HOVER_MS);}
+ function retryBlocked(){if(!pending||!enabled||!supported)return false;const p=pending;pending=null;return speak(p.text,p.key,p.spokenHi,p.onDone,p.clip,p.spokenIn);}
+ function hover(text,key,spokenIn=null){if(!enabled||!supported||key===lastKey)return;stop();lastKey=key;if(!key){onStatus('Ready · hover a part to hear its name.');return;}timer=delay(()=>{timer=null;speak(text,key,null,null,null,spokenIn);},HOVER_MS);}
  let warmed=false;
  function warmUp(){if(warmed||!enabled||!supported)return;warmed=true;try{const u=new Utterance(' ');u.volume=0;u.rate=2;synth.resume?.();synth.speak(u);}catch{}}
- return {supported,warmUp,retryBlocked,silence,get pending(){return Boolean(pending);},hoverEnd(){let dropped=false;if(timer!==null&&!current){token++;dropVoiceWait();if(timer!==null)clearDelay(timer);timer=null;dropped=true;}lastKey=null;return dropped;},get lastKey(){return lastKey;},get enabled(){return enabled;},get blocked(){return blocked;},speak,hover,stop(){stop();lastKey=null;onStatus(enabled?'Ready · hover a part to hear its name.':'Sound off');},setEnabled(value){enabled=Boolean(value)&&supported;stop();if(enabled)synth.getVoices?.();lastKey=null;onStatus(!supported?'Voice unavailable in this browser. The visual guide still works.':enabled?'Sound on · point to a part.':'Sound off');if(!enabled)setBlocked(false);return enabled;}};
+ return {supported,warmUp,retryBlocked,silence,get pending(){return Boolean(pending);},hoverEnd(){let dropped=false;if(timer!==null&&!current){token++;dropVoiceWait();if(timer!==null)clearDelay(timer);timer=null;dropped=true;}lastKey=null;return dropped;},get lastKey(){return lastKey;},get enabled(){return enabled;},get blocked(){return blocked;},get language(){return language;},speak,hover,stop(){stop();lastKey=null;onStatus(enabled?'Ready · hover a part to hear its name.':'Sound off');},setLanguage(value){if(!GUIDE_LANGUAGES.includes(value))throw new RangeError('Unknown guide language');stop();lastKey=null;language=value;},setEnabled(value){enabled=Boolean(value)&&supported;stop();if(enabled)synth.getVoices?.();lastKey=null;onStatus(!supported?'Voice unavailable in this browser. The visual guide still works.':enabled?'Sound on · point to a part.':'Sound off');if(!enabled)setBlocked(false);return enabled;}};
 }
 const icons={
  sound:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 8q5 4 0 8M20 5q8 7 0 14"/>',
@@ -95,10 +96,12 @@ const icons={
 };
 const icon=id=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[id]}</svg>`;
 export function mountGuidance(container){
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');let machine=null,callbacks={},autoRotate=!reduced.matches,focused=true,tour=null,timer=null,entryTimer=null,toastTimer=null,opener=null,positionRAF=0,machineGen=0;
- container.innerHTML=`<div class="equipment-toolbar" hidden aria-label="Machine guides and viewing controls"><button class="guide-icon" data-guide-command="sound" aria-label="Turn sound on" title="Turn sound on" aria-pressed="false">${icon('muted')}</button><button class="guide-icon" data-guide-command="rotate" aria-label="Pause auto rotation" title="Pause auto rotation" aria-pressed="true">${icon('rotate')}</button><button data-guide-command="guide">Guide</button><span class="sr-only" data-guide-status role="status">Sound off</span></div><div class="guided-tour" hidden><div class="tour-spotlight" aria-hidden="true"></div></div>`;
- const toolbar=container.querySelector('.equipment-toolbar'),overlay=container.querySelector('.guided-tour'),spotlight=container.querySelector('.tour-spotlight'),status=toolbar.querySelector('[data-guide-status]');
-  const narrator=createNarrator({onStatus:text=>{status.textContent=text;}});
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');let machine=null,callbacks={},autoRotate=!reduced.matches,focused=true,language=DEFAULT_GUIDE_LANGUAGE,autoGuide=true,pendingAuto=null,tour=null,timer=null,entryTimer=null,toastTimer=null,opener=null,positionRAF=0,machineGen=0;
+ try{const saved=localStorage.getItem('lv-guide-language');if(GUIDE_LANGUAGES.includes(saved))language=saved;}catch{}
+ autoGuide=autoGuidePreference(globalThis.localStorage);
+ container.innerHTML=`<div class="equipment-toolbar" hidden aria-label="Guide and viewing controls"><button class="guide-tap" data-guide-command="tap" hidden>Tap to start the guide</button><button class="guide-icon" data-guide-command="sound" aria-label="Turn sound on" title="Turn sound on" aria-pressed="false">${icon('muted')}</button><label class="guide-language"><span class="sr-only">Guide language</span><select aria-label="Guide language"><option value="english">English</option><option value="hinglish">Hinglish</option></select></label><button class="guide-icon" data-guide-command="rotate" aria-label="Pause auto rotation" title="Pause auto rotation" aria-pressed="true">${icon('rotate')}</button><button data-guide-command="guide">Guide</button><button data-guide-command="auto" aria-pressed="true">Auto guide: On</button><span class="sr-only" data-guide-status role="status" aria-live="polite">Sound off</span></div><div class="guided-tour" hidden><div class="tour-spotlight" aria-hidden="true"></div><div class="tour-card" role="group" aria-label="Guide step"><span class="tour-step"></span><strong class="tour-title"></strong><p class="tour-caption"></p><div class="tour-actions"><button type="button" data-tour="back">Back</button><button type="button" data-tour="next">Next</button><button type="button" data-tour="stop">Stop</button></div></div></div>`;
+ const toolbar=container.querySelector('.equipment-toolbar'),overlay=container.querySelector('.guided-tour'),spotlight=container.querySelector('.tour-spotlight'),card=container.querySelector('.tour-card'),status=toolbar.querySelector('[data-guide-status]');
+  const narrator=createNarrator({onStatus:text=>{status.textContent=text;},onBlocked:()=>sync()});narrator.setLanguage(language);toolbar.querySelector('select').value=language;
  try{if(soundPreference(localStorage))narrator.setEnabled(true);}catch{}
  const clips=typeof __GUIDE_CLIPS__==='undefined'?{}:__GUIDE_CLIPS__;   // the recordings, named by the build
  const toast=document.createElement('div');toast.className='top-notification';toast.hidden=true;toast.setAttribute('role','alert');toast.innerHTML='<span></span><button aria-label="Dismiss notification">✕</button>';document.body.append(toast);
@@ -110,23 +113,28 @@ export function mountGuidance(container){
   const sound=toolbar.querySelector('[data-guide-command=sound]');sound.innerHTML=icon(narrator.enabled?'sound':'muted');sound.setAttribute('aria-pressed',String(narrator.enabled));sound.setAttribute('aria-label',narrator.enabled?'Turn sound off':'Turn sound on');sound.title=sound.getAttribute('aria-label');
   const rotate=toolbar.querySelector('[data-guide-command=rotate]');rotate.hidden=Boolean(callbacks.maintenance||callbacks.dock);rotate.setAttribute('aria-pressed',String(autoRotate));rotate.setAttribute('aria-label',autoRotate?'Pause auto rotation':'Resume auto rotation');rotate.title=rotate.getAttribute('aria-label');
   const guide=toolbar.querySelector('[data-guide-command=guide]');guide.textContent=tour?'Stop guide':'Guide';guide.setAttribute('aria-pressed',String(Boolean(tour)));
+  // a browser keeps sound locked until the first tap: say so, with one clear button, while the guide is waiting to speak
+  toolbar.querySelector('[data-guide-command=tap]').hidden=!(tour&&narrator.enabled&&(narrator.blocked||narrator.pending));
+  const auto=toolbar.querySelector('[data-guide-command=auto]');auto.textContent=`Auto guide: ${autoGuide?'On':'Off'}`;auto.setAttribute('aria-pressed',String(autoGuide));
   callbacks.onAutoRotate?.(autoRotate&&!tour);callbacks.onPanels?.(focused);
  }
- function targetFor(frame){if(frame.target==='sound')return toolbar.querySelector('[data-guide-command=sound]');return callbacks.targets?.[frame.target]||callbacks.targets?.canvas;}
+ function targetFor(frame){if(frame.target==='sound')return toolbar.querySelector('[data-guide-command=sound]');if(frame.target==='toolbar')return toolbar;return callbacks.targets?.[frame.target]||callbacks.targets?.canvas;}
  // The guide has no box of its own: it is the voice, the actions on the machine and a ring around the control being used.
  function position(){
-  positionRAF=0;if(!tour)return;const target=targetFor(guideFrames(tour.kind,machine,callbacks.maintenance)[tour.index]);
+  positionRAF=0;if(!tour)return;const target=targetFor(guideFrames(tour.kind,machine,language,callbacks.maintenance)[tour.index]);
   if(!target){spotlight.hidden=true;return;}
   const r=target.getBoundingClientRect(),padding=5;
+  // the highlighted part is brought into view when it is off screen (Home, a long checklist page); checked once per step, after the layout has settled
+  if(tour.needScroll){tour.needScroll=false;if(callbacks.scrollToTarget!==false&&(r.bottom<110||r.top>innerHeight-200||r.height<innerHeight*.5&&(r.top<80||r.bottom>innerHeight-170))){target.scrollIntoView({block:r.height>innerHeight*.55?'start':'center',behavior:reduced.matches?'auto':'smooth'});schedulePosition();}}
   spotlight.hidden=!r.width||!r.height;Object.assign(spotlight.style,{left:`${Math.max(3,r.left-padding)}px`,top:`${Math.max(67,r.top-padding)}px`,width:`${Math.min(innerWidth-6,r.width+padding*2)}px`,height:`${Math.max(30,Math.min(innerHeight-72,r.height+padding*2))}px`});
  }
  function schedulePosition(){if(tour&&!positionRAF)positionRAF=requestAnimationFrame(position);}
  // A step moves on when its minimum time is up and the voice has finished the whole caption (never mid-sentence).
  // If a browser never reports the end of speech, a generous cap keeps the tour moving.
  function queue(){
-  clearTimer();if(!tour?.playing||document.hidden)return;const f=guideFrames(tour.kind,machine,callbacks.maintenance)[tour.index],t=tour;
+  clearTimer();if(!tour?.playing||document.hidden)return;const f=guideFrames(tour.kind,machine,language,callbacks.maintenance)[tour.index],t=tour;
   // safety: if a browser never reports the end of speech, the step is still carried out and the tour moves on
-  const words=(f.title+' '+f.caption).split(/\s+/).length;const seq=t.seq;const cap=()=>{if(tour!==t||t.seq!==seq)return;if(narrator.enabled&&(narrator.blocked||narrator.pending)){t.cap=setTimeout(cap,3000);return;}t.finish?.();};t.cap=setTimeout(cap,f.duration+words*480+4000);
+  const words=(f.title+' '+(f.spokenHi||f.caption)).split(/\s+/).length;const seq=t.seq;const cap=()=>{if(tour!==t||t.seq!==seq)return;if(narrator.enabled&&(narrator.blocked||narrator.pending)){t.cap=setTimeout(cap,3000);return;}t.finish?.();};t.cap=setTimeout(cap,f.duration+words*480+4000);
  }
  function advanceWhenReady(){if(!tour?.playing||!tour.timeUp||!(tour.spoken||!narrator.enabled))return;clearTimer();timer=setTimeout(()=>{timer=null;move(1);},450);}
  // Each step first explains the step (shown, highlighted and read out); only then is the step carried out on the machine,
@@ -135,11 +143,18 @@ export function mountGuidance(container){
   if(!tour)return;const t=tour,seq=t.seq=(t.seq||0)+1;t.spoken=false;t.timeUp=false;clearTimeout(t.hold);clearTimeout(t.quiet);let acted=false;
   const finish=t.finish=()=>{if(tour!==t||t.seq!==seq||acted)return;acted=true;t.spoken=true;callbacks.onTourFrame?.(f,t.kind,true);schedulePosition();
    t.hold=setTimeout(()=>{if(tour===t&&t.seq===seq){t.timeUp=true;advanceWhenReady();}},2800);};
-  if(narrator.enabled)narrator.speak(f.title+'. '+f.caption,f.title,ok=>{if(ok!==false)finish();},findClip(clips,f));else t.quiet=setTimeout(finish,Math.max(2400,f.duration*.6));
+  if(narrator.enabled)narrator.speak(f.title+'. '+f.caption,f.title,f.spokenHi,ok=>{if(ok!==false)finish();},findClip(clips,language,f));else t.quiet=setTimeout(finish,Math.max(2400,f.duration*.6));
+ }
+ // The words of the step stay on screen while they are spoken: step number, title, caption, and Back / Next / Stop.
+ function showStep(f){
+  const total=guideFrames(tour.kind,machine,language,callbacks.maintenance).length;
+  card.querySelector('.tour-step').textContent=`Step ${tour.index+1} of ${total}`;card.querySelector('.tour-title').textContent=f.title;card.querySelector('.tour-caption').textContent=f.caption;
+  card.querySelector('[data-tour=back]').disabled=tour.index===0;card.querySelector('[data-tour=next]').textContent=tour.index===total-1?'Finish':'Next';
+  tour.needScroll=true;   // the ring code brings the part into view once the page has settled (see position)
  }
  function paintTour(apply=false){
   if(!tour||!machine)return;overlay.hidden=false;
-  if(apply){const f=guideFrames(tour.kind,machine,callbacks.maintenance)[tour.index];callbacks.onTourFrame?.(f,tour.kind,false);say(f);}
+  if(apply){const f=guideFrames(tour.kind,machine,language,callbacks.maintenance)[tour.index];callbacks.onTourFrame?.(f,tour.kind,false);showStep(f);say(f);}
   schedulePosition();sync();queue();
  }
  function closeTour(restore=true){
@@ -150,36 +165,54 @@ export function mountGuidance(container){
   if(!machine)return;machineGen++;if(tour)closeTour(false);clearTimeout(entryTimer);opener=document.activeElement;tour={kind,index:0,playing:!document.hidden};callbacks.onGuideOpen?.();callbacks.onTourStart?.(kind);clearNotice();
   paintTour(true);
  }
- function move(direction){if(!tour)return;const frames=guideFrames(tour.kind,machine,callbacks.maintenance),next=moveGuide(tour.index,direction,frames.length);if(next.complete){closeTour();return;}tour.index=next.index;paintTour(true);}
+ function move(direction){if(!tour)return;const frames=guideFrames(tour.kind,machine,language,callbacks.maintenance),next=moveGuide(tour.index,direction,frames.length);if(next.complete){closeTour();return;}tour.index=next.index;paintTour(true);}
  // With nothing on screen to resume from, a hidden page only holds the guide; coming back says the current step again.
  function holdTour(){if(!tour)return;tour.playing=false;clearTimer();clearTimeout(tour.hold);clearTimeout(tour.quiet);tour.seq=(tour.seq||0)+1;}
  // the name last spoken, so a click right after hovering (or the hover that follows the click) does not repeat it
  let lastSaid={name:null,at:-1e9};
- function hover(id,user=true){if(!machine)return;const part=machine.parts.find(p=>p.id===id);if(!part){if(!tour&&narrator.hoverEnd())lastSaid={name:null,at:-1e9};return;}if(tour)return;const now=performance.now();if(lastSaid.name===part.name&&now-lastSaid.at<2500)return;lastSaid={name:part.name,at:now};const spoken=partNameSpeech(part);narrator.hover(spoken.text,part.name);}
+ function hover(id,user=true){if(!machine)return;const part=machine.parts.find(p=>p.id===id);if(!part){if(!tour&&narrator.hoverEnd())lastSaid={name:null,at:-1e9};return;}if(tour)return;const now=performance.now();if(lastSaid.name===part.name&&now-lastSaid.at<2500)return;lastSaid={name:part.name,at:now};const spoken=partNameSpeech(part,language);narrator.hover(spoken.text,part.name,spoken.voice);}
  // Tapping or clicking a part says its name only. With a mouse the name was usually just spoken on hover, so it is not repeated.
  const canHover=matchMedia('(hover:hover)');
- function sayPart(id){if(!machine||tour||id==='overview')return;const part=machine.parts.find(p=>p.id===id);if(!part)return;const now=performance.now();if(canHover.matches&&lastSaid.name===part.name&&now-lastSaid.at<2500)return;lastSaid={name:part.name,at:now};narrator.stop();const spoken=partNameSpeech(part);narrator.hover(spoken.text,part.name);}
+ function sayPart(id){if(!machine||tour||id==='overview')return;const part=machine.parts.find(p=>p.id===id);if(!part)return;const now=performance.now();if(canHover.matches&&lastSaid.name===part.name&&now-lastSaid.at<2500)return;lastSaid={name:part.name,at:now};narrator.stop();const spoken=partNameSpeech(part,language);narrator.hover(spoken.text,part.name,spoken.voice);}
  function click(event){
   const b=event.target.closest('[data-guide-command]');if(!b)return;const command=b.dataset.guideCommand;
-  if(command==='sound'){narrator.setEnabled(!narrator.enabled);narrator.warmUp();try{localStorage.setItem('lv-guide-sound',narrator.enabled?'on':'off');}catch{}sync();if(tour){const f=guideFrames(tour.kind,machine,callbacks.maintenance)[tour.index];if(narrator.enabled){paintTour();say(f);}else tour.finish?.();}}
+  if(command==='sound'){narrator.setEnabled(!narrator.enabled);narrator.warmUp();try{localStorage.setItem('lv-guide-sound',narrator.enabled?'on':'off');}catch{}sync();if(tour){const f=guideFrames(tour.kind,machine,language,callbacks.maintenance)[tour.index];if(narrator.enabled){paintTour();say(f);}else tour.finish?.();}}
   if(command==='rotate'){autoRotate=!autoRotate&&!reduced.matches;sync();}
   if(command==='guide'){if(tour)closeTour();else startGuide('guide');}
+  if(command==='auto'){autoGuide=saveAutoGuidePreference(localStorage,!autoGuide);if(!autoGuide){clearTimeout(entryTimer);entryTimer=null;pendingAuto=null;}sync();}
+  if(command==='tap'){narrator.warmUp();narrator.retryBlocked();sync();}
  }
+ card.addEventListener('click',e=>{const b=e.target.closest('[data-tour]');if(!b||!tour)return;e.stopPropagation();if(b.dataset.tour==='stop')closeTour();else move(b.dataset.tour==='next'?1:-1);});
  toolbar.addEventListener('click',e=>{e.stopPropagation();click(e);});
+ toolbar.querySelector('select').addEventListener('change',event=>{language=event.target.value;narrator.setLanguage(language);try{localStorage.setItem('lv-guide-language',language);}catch{}document.dispatchEvent(new CustomEvent('lv-guide-language',{detail:{language}}));if(tour){paintTour();const f=guideFrames(tour.kind,machine,language,callbacks.maintenance)[tour.index];showStep(f);say(f);}sync();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tour){e.preventDefault();closeTour();}});
  // Touching the page takes over from the guide: it stops and leaves the machine as it is. (The first touch only unblocks sound.)
- document.addEventListener('pointerdown',e=>{if(tour&&!toolbar.contains(e.target)){if(narrator.blocked||narrator.pending)return;tour.interacted=true;closeTour(false);}},{capture:true});
+ document.addEventListener('pointerdown',e=>{if(tour&&!toolbar.contains(e.target)&&!card.contains(e.target)){if(narrator.blocked||narrator.pending)return;tour.interacted=true;closeTour(false);}},{capture:true});
+ // The first press, tap or key the person uses themselves on this page ends the chance of the guide starting by itself.
+ for(const type of ['pointerdown','keydown'])addEventListener(type,event=>{if(event.isTrusted!==false)markTouched();},{capture:true,passive:true});
  const partButton=target=>target.closest('[data-part],[data-hl-part],[data-soft-part]');
  document.addEventListener('pointerover',e=>{const b=partButton(e.target);if(b&&!b.contains(e.relatedTarget))hover(b.dataset.part||b.dataset.hlPart||b.dataset.softPart);});document.addEventListener('pointerout',e=>{const b=partButton(e.target);if(b&&!b.contains(e.relatedTarget))hover(null);});
  document.addEventListener('focusin',e=>{const b=partButton(e.target);if(b)hover(b.dataset.part||b.dataset.hlPart||b.dataset.softPart);});document.addEventListener('focusout',e=>{if(partButton(e.target))hover(null);});
  addEventListener('pagehide',()=>narrator.silence());
- document.addEventListener('visibilitychange',()=>{if(document.hidden){holdTour();narrator.stop();}else if(tour&&!tour.playing){tour.playing=true;paintTour(true);}});addEventListener('resize',schedulePosition);addEventListener('scroll',schedulePosition,{passive:true,capture:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){holdTour();narrator.stop();}else if(tour&&!tour.playing){tour.playing=true;paintTour(true);}else if(pendingAuto){const run=pendingAuto;pendingAuto=null;clearTimeout(entryTimer);entryTimer=setTimeout(run,AUTO_DELAY_MS);}});addEventListener('resize',schedulePosition);addEventListener('scroll',schedulePosition,{passive:true,capture:true});
  reduced.addEventListener('change',()=>{if(reduced.matches){autoRotate=false;sync();}});
  // The first click, tap or key press anywhere warms the voice up, so pointing at a part right after a reload is named at once.
  let lastTry=-1e9;const strong=new Set(['pointerdown','pointerup','click','keydown','touchend']);
  const warm=e=>{const now=performance.now();if(!strong.has(e.type)&&now-lastTry<500)return;lastTry=now;narrator.warmUp();if(narrator.pending)narrator.retryBlocked();};
  for(const type of ['pointerdown','pointerup','click','keydown','touchend','pointermove','wheel','touchmove','scroll'])addEventListener(type,warm,{capture:true,passive:true});
+ // The guide starts by itself once per visit to a page, a moment after the page is ready (see autoguide.jsx for the rules).
+ // Sound may still be locked by the browser: the guide then starts anyway and shows the "Tap to start the guide" button.
+ function scheduleAuto(options,generation){
+  const visit=currentVisit()||{started:false,touched:false},kind=options.kind||(options.maintenance?'maintenance':'machine');
+  const attempt=()=>{
+   if(generation!==machineGen||tour)return;
+   const decision=decideAutoStart({kind,language,reducedMotion:reduced.matches,hidden:document.hidden,alreadyStarted:visit.started,enabled:autoGuide,touched:visit.touched});
+   if(decision.start){visit.started=true;pendingAuto=null;startGuide('guide');}
+   else if(decision.reason==='hidden')pendingAuto=attempt;   // a hidden tab waits: it is tried again when the tab is shown
+  };
+  Promise.resolve(options.ready).catch(()=>{}).then(()=>{if(generation===machineGen)entryTimer=setTimeout(attempt,options.autoDelay??AUTO_DELAY_MS);});
+ }
  // Spoken checklist steps never talk over the guide: while a guide is open, its voice is the only one.
- function speakStep(text,key,onDone){if(tour)return false;return narrator.speak(text,key,onDone);}
- return {hover,sayPart,speakStep,notify,clearNotice,narrator,get autoRotate(){return autoRotate&&!tour;},get focused(){return focused;},setAutoRotate(value){autoRotate=Boolean(value)&&!reduced.matches;sync();},setFocused(value){focused=Boolean(value);sync();},startGuide,updateMachine(next){machine=next;if(!tour)narrator.stop();else paintTour();},setOptions(options){closeTour(false);callbacks=options;clearNotice();sync();},setMachine(next,options={}){closeTour(false);machine=next;callbacks=options;focused=Boolean(options.focused);toolbar.hidden=!next;clearNotice();const generation=++machineGen;if(!next){narrator.silence();container.prepend(toolbar);return;}(options.toolbarHost||container).append(toolbar);sync();if(options.autoGuide!==false&&!options.maintenance)Promise.resolve(options.ready).then(()=>{if(generation===machineGen)entryTimer=setTimeout(()=>startGuide('guide'),160);});}};
+ function speakStep(text,key,onDone){if(tour)return false;return narrator.speak(text,key,null,onDone);}
+ return {hover,sayPart,speakStep,notify,clearNotice,narrator,get language(){return language;},get autoRotate(){return autoRotate&&!tour;},get focused(){return focused;},setAutoRotate(value){autoRotate=Boolean(value)&&!reduced.matches;sync();},setFocused(value){focused=Boolean(value);sync();},startGuide,updateMachine(next){machine=next;if(!tour)narrator.stop();else paintTour();},setOptions(options){closeTour(false);callbacks=options;clearNotice();sync();},setMachine(next,options={}){closeTour(false);pendingAuto=null;clearTimeout(entryTimer);entryTimer=null;machine=next;callbacks=options;focused=Boolean(options.focused);toolbar.hidden=!next;clearNotice();const generation=++machineGen;if(!next){narrator.silence();container.prepend(toolbar);return;}(options.toolbarHost||container).append(toolbar);sync();if(options.autoGuide!==false)scheduleAuto(options,generation);}};
 }

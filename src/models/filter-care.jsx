@@ -1,6 +1,6 @@
 export const FILTER_CARE_INTERVAL={label:'Weekly',days:7,source:'User-provided site training schedule; not an OEM interval'};
-const steps=[['isolate','Switch off & unplug'],['release','Release both clips'],['open','Lift head to its rest'],['remove','Lift the filter to the tray'],['inspect','Check media & washability'],['wash','Turn on water & rinse filter'],['drain','Tap off, move to drying rack'],['dry','Air-drying preview'],['check-dry','Confirm completely dry'],['fit','Refit the same clean filter'],['close','Return the head'],['secure','Secure both clips']];
-export function filterCareSteps(){return steps.map(([id,en])=>[id,en]);}
+const steps=[['isolate','Switch off & unplug','Switch off aur unplug karo'],['release','Release both clips','Dono clips kholo'],['open','Lift head to its rest','Head ko rest par rakho'],['remove','Lift the filter to the tray','Filter ko tray par nikalo'],['inspect','Check media & washability','Media aur washability check karo'],['wash','Turn on water & rinse filter','Water on karke filter rinse karo'],['drain','Tap off, move to drying rack','Tap band karke drying rack par rakho'],['dry','Air-drying preview','Air-drying preview dekho'],['check-dry','Confirm completely dry','Puri tarah dry confirm karo'],['fit','Refit the same clean filter','Wahi clean filter wapas lagao'],['close','Return the head','Head wapas rakho'],['secure','Secure both clips','Dono clips lock karo']];
+export function filterCareSteps(language='english'){return steps.map(([id,en,hi])=>[id,language==='hinglish'?hi:en]);}
 export function initialFilterCare(kind){if(!['filter','wet-filter'].includes(kind))throw new RangeError('Unknown filter task');return {kind,phase:'isolate',isolated:false,clips:{left:true,right:true},headOpen:false,filter:'tank',washableConfirmed:false,waterOn:false,rinsed:false,wet:false,dryingPreview:false,dryConfirmed:false,complete:false};}
 export function reduceFilterCare(previous,action){
  const s={...previous},out=message=>({state:s,message});
@@ -48,20 +48,20 @@ export function reduceFilterCare(previous,action){
  if(action.type==='close'){s.headOpen=false;s.phase='secure';return out('Head seated. Secure both clips. Use the correct approved setup for the intended wet or dry mode.');}
 }
 const copy={
- isolate:['Isolate before filter care.','Switch off and unplug. Keep the motor head away from the washing area.'],
- release:['Release both clips.','Both retaining clips must be released before lifting the head.'],
- open:['Park the head on its rest.','Hold the handle and move the head onto the stool, away from the water.'],
- remove:['Lift the filter to the tray.','Remove the reusable filter by its rim. The dust bag is a separate task.'],
- inspect:['Check the filter before water.','Inspect media, rim and seal. Continue only with a verified washable filter; paper and unsuitable media must not be rinsed.'],
- wash:['Turn water on and rinse.','Use the tap control, then hold this filter and move it under the clean-water stream.'],
- drain:['Tap off, then move to the rack.','Turn off the tap and move the rinsed filter to the drying rack beside the sink.'],
- dry:['Air dry before refitting.','Play the drying preview. Real drying has no fixed duration in this lesson.'],
- 'check-dry':['Check: completely dry?','Damp media can restrict airflow and allow moisture toward the motor. Confirm the completely dry training condition before refitting.'],
- fit:['Refit this same clean filter.','Hold it on the drying rack and seat it in the tank, without trapping the seal.'],
- close:['Return the head.','Move the parked head back onto the tank.'],
- secure:['Secure both clips.','Lock both clips. The virtual machine stays isolated.'],
- done:['Weekly filter wash practised.','The same washable filter was removed, rinsed, air-drying checked and refitted. Weekly is your site training schedule.']
+ isolate:[['Isolate before filter care.','Switch off and unplug. Keep the motor head away from the washing area.'],['Filter care se pehle isolate karo.','Switch off aur unplug karo. Motor head ko washing area se door rakho.']],
+ release:[['Release both clips.','Both retaining clips must be released before lifting the head.'],['Dono clips kholo.','Head uthane se pehle dono retaining clips release karo.']],
+ open:[['Park the head on its rest.','Hold the handle and move the head onto the stool, away from the water.'],['Head ko rest par rakho.','Handle hold karke head ko stool par rakho, water se door.']],
+ remove:[['Lift the filter to the tray.','Remove the reusable filter by its rim. The dust bag is a separate task.'],['Filter tray par nikalo.','Rim hold karke reusable filter nikalo. Dust bag ka task alag hai.']],
+ inspect:[['Check the filter before water.','Inspect media, rim and seal. Continue only with a verified washable filter; paper and unsuitable media must not be rinsed.'],['Water se pehle filter check karo.','Media, rim aur seal inspect karo. Sirf verified washable filter rinse karo; paper filter ko water se mat dhona.']],
+ wash:[['Turn water on and rinse.','Use the tap control, then hold this filter and move it under the clean-water stream.'],['Water on karke rinse karo.','Tap control use karo, phir isi filter ko hold karke clean-water stream ke neeche le jao.']],
+ drain:[['Tap off, then move to the rack.','Turn off the tap and move the rinsed filter to the drying rack beside the sink.'],['Tap band, phir rack par rakho.','Tap band karo aur rinsed filter ko sink ke paas drying rack par le jao.']],
+ dry:[['Air dry before refitting.','Play the drying preview. Real drying has no fixed duration in this lesson.'],['Refit se pehle air dry karo.','Drying preview dekho. Real filter ka drying time is lesson mein fix nahi hai.']],
+ 'check-dry':[['Check: completely dry?','Damp media can restrict airflow and allow moisture toward the motor. Confirm the completely dry training condition before refitting.'],['Check karo: puri tarah dry?','Damp media se airflow restrict ho sakta hai aur moisture motor tak pahunch sakti hai. Refit se pehle completely dry condition confirm karo.']],
+ fit:[['Refit this same clean filter.','Hold it on the drying rack and seat it in the tank, without trapping the seal.'],['Wahi clean filter wapas lagao.','Drying rack se isi filter ko hold karke tank mein seat karo. Seal ko trap mat karo.']],
+ close:[['Return the head.','Move the parked head back onto the tank.'],['Head wapas rakho.','Parked head ko tank par wapas le aao.']],
+ secure:[['Secure both clips.','Lock both clips. The virtual machine stays isolated.'],['Dono clips lock karo.','Dono retaining clips lock karo. Virtual machine isolated rahegi.']],
+ done:[['Weekly filter wash practised.','The same washable filter was removed, rinsed, air-drying checked and refitted. Weekly is your site training schedule.'],['Weekly filter wash practise ho gaya.','Wahi washable filter nikala, rinse kiya, dryness check ki aur wapas lagaya. Weekly aapka site training schedule hai.']]
 };
-export function filterInstruction(state){return copy[state.phase]||['Filter care','Follow the highlighted action.'];}
+export function filterInstruction(state,language='english'){return copy[state.phase]?.[language==='hinglish'?1:0]||['Filter care','Follow the highlighted action.'];}
 // The filter may be picked up only when the current step needs it moved: the tap must already be on to rinse and off to drain.
 export const filterGrabbable=s=>s.phase==='remove'||s.phase==='wash'&&s.waterOn||s.phase==='drain'&&!s.waterOn||s.phase==='fit'&&s.dryConfirmed&&!s.wet;

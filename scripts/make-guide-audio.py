@@ -7,7 +7,7 @@
   .venv/bin/python scripts/make-guide-audio.py <folder holding the two model files>
 
 It reads every line from scripts/guide-clip-sources.mjs and writes src/assets/audio/<key>.mp3 (skipping lines already
-recorded). Delete a file to record it again. Needs ffmpeg. The voice is a British English one.
+recorded). Delete a file to record it again. Needs ffmpeg. English: a British voice; Hinglish: a Hindi voice.
 """
 import json, subprocess, sys, tempfile, os
 import soundfile as sf
@@ -17,13 +17,14 @@ models = sys.argv[1] if len(sys.argv) > 1 else '.'
 out = os.path.join(os.path.dirname(__file__), '..', 'src', 'assets', 'audio')
 os.makedirs(out, exist_ok=True)
 kokoro = Kokoro(os.path.join(models, 'kokoro-v1.0.int8.onnx'), os.path.join(models, 'voices-v1.0.bin'))
-voice, lang, speed = 'bf_emma', 'en-gb', 0.95
+voices = {'english': ('bf_emma', 'en-gb', 0.95), 'hinglish': ('hf_alpha', 'hi', 0.92)}
 here = os.path.dirname(__file__)
 clips = json.loads(subprocess.check_output(['node', '--import', os.path.join(here, 'jsx-loader.mjs'), os.path.join(here, 'guide-clip-sources.mjs')]))
 for clip in clips:
     target = os.path.join(out, clip['key'] + '.mp3')
     if os.path.exists(target):
         continue
+    voice, lang, speed = voices[clip['language']]
     samples, rate = kokoro.create(clip['text'], voice=voice, speed=speed, lang=lang)
     with tempfile.NamedTemporaryFile(suffix='.wav') as wav:
         sf.write(wav.name, samples, rate)

@@ -2,7 +2,7 @@ import {appSource,vacuumMarkup} from './helpers/screen-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createNarrator,speechChunks,englishVoice,soundPreference} from '../src/controllers/guidance.jsx';
+import {createNarrator,speechChunks,voiceForLanguage,soundPreference} from '../src/controllers/guidance.jsx';
 import {vacuumModules,vacuumPartList,scrubberModule} from '../src/models/soft-content.jsx';
 import {initialState,transition} from '../src/models/machine-state.jsx';
 import {initialPractice,reducePractice} from '../src/models/maintenance-state.jsx';
@@ -54,33 +54,32 @@ test('weekly filter care rinses and refits the same filter, with washability and
   assert.equal(LESSONS[kind].at(-1).to.complete,true);assert.equal(reducePractice(s,{type:'reset'}).state.filter,'tank');
  }
 });
-test('filter care has twelve steps, in English',()=>{
- assert.equal(filterCareSteps().length,12);assert.match(filterInstruction({phase:'fit'})[0],/Refit this same clean filter/);
+test('filter care has twelve steps, with Hinglish copy',()=>{
+ assert.equal(filterCareSteps('hinglish').length,12);assert.match(filterInstruction({phase:'fit'},'hinglish')[0],/Wahi clean filter/);
 });
-test('one guide follows the numbered steps on the right, in English',()=>{
- const m=vacuumModules['dry-vacuum'],en=guideFrames('guide',m);
+test('one guide follows the numbered steps on the right, in English and Hinglish',()=>{
+ const m=vacuumModules['dry-vacuum'],en=guideFrames('guide',m),hi=guideFrames('guide',m,'hinglish');
  assert.deepEqual(en.map(f=>f.id),['inside','point','outside','connect','run','see','isolate','next']);
  assert.deepEqual(en.map(f=>f.target),['inside','canvas','inside','startup','startup','inside','startup','maintenance']);
  assert.match(en[3].caption,/button 1: Connect plug/);assert.match(guideFrames('guide',{id:'insulation-tester',kind:'insulation-tester'})[3].caption,/Connect virtual leads/);
  assert.match(guideFrames('guide',{id:'motor-3ph',kind:'three'}).at(-1).title,/Experiment, Maintenance/);assert.match(en.at(-1).title,/Step 3 · Maintenance checklist/);
  assert.ok(!en.some(f=>/\{connect/.test(f.caption)),'no unfilled wording');
  assert.ok(!en.some(f=>/pinch|scroll/i.test(f.caption)),'opening is the View inside step, never a pinch or scroll');
- for(const kind of ['guide','page','machine'])for(const f of guideFrames(kind,m))assert.ok(f.caption&&f.title&&f.duration>=5200&&f.target);
- const inspection=guideFrames('guide',{id:'motor-3ph'},true);assert.doesNotMatch(inspection.map(f=>f.caption).join(' '),/bag|filter|Hold/);assert.equal(inspection.at(-1).gesture,'point');
+ assert.match(hi[1].caption,/Cursor ko kisi bhi part par le jao/);assert.match(hi[1].spokenHi,/[\u0900-\u097f]/);
+ for(const kind of ['guide','page','machine'])for(const language of ['english','hinglish'])for(const f of guideFrames(kind,m,language))assert.ok(f.caption&&f.title&&f.duration>=5200&&f.target);
+ const inspection=guideFrames('guide',{id:'motor-3ph'},'english',true);assert.doesNotMatch(inspection.map(f=>f.caption).join(' '),/bag|filter|Hold/);assert.equal(inspection.at(-1).gesture,'point');
  assert.deepEqual(moveGuide(0,-1,8),{index:0,complete:false});assert.deepEqual(moveGuide(7,1,8),{index:7,complete:true});assert.throws(()=>moveGuide(8,1,8),RangeError);assert.throws(()=>guideFrames('other',m),RangeError);
  // pointing at a part reads only its name; what it does is shown, not read out
  const part={name:'Motor head',body:'The head holds the motor. More detail follows here.'};
- assert.deepEqual(partNameSpeech(part),{text:'Motor head'},'the bare English name');
+ for(const language of ['english','hinglish'])assert.deepEqual(partNameSpeech(part,language),{text:'Motor head',voice:'english'},'the bare English name in both guide languages');
  assert.equal(partAbout(part),'The head holds the motor.','the description shown beside the cursor');
  assert.equal(partAbout({body:''}),'');
 });
-test('the guide has no language switch: narrator and guide frames are English only',()=>{
- const voices=[{name:'Hindi',lang:'hi-IN',localService:true},{name:'UK',lang:'en-GB',localService:true}];
- const calls=[],n=createNarrator({synth:{cancel(){},getVoices:()=>voices,speak:u=>calls.push(u)},Utterance:class{constructor(t){this.text=t;}}});
- n.setEnabled(true);n.speak('This is the motor head.','Motor head');
- assert.equal(calls[0].text,'This is the motor head.');assert.equal(calls[0].voice.lang,'en-GB','an English voice is chosen even when another is installed');
- assert.equal(englishVoice([{lang:'en-US'},{lang:'en-IN'}]).lang,'en-US');assert.equal(englishVoice([{lang:'en-GB'},{lang:'en-US'}]).lang,'en-GB');assert.equal(englishVoice([{lang:'fr-FR'}]),null);
- assert.equal('language' in n,false);assert.equal(typeof n.setLanguage,'undefined');
+test('Hinglish uses mixed-script speech with a Hindi voice and Roman speech when unavailable',()=>{
+ const calls=[],voices=[{name:'Hindi',lang:'hi-IN',localService:true},{name:'UK',lang:'en-GB',localService:true}];
+ const n=createNarrator({synth:{cancel(){},getVoices:()=>voices,speak:u=>calls.push(u)},Utterance:class{constructor(t){this.text=t;}}});n.setEnabled(true);n.setLanguage('hinglish');n.speak('Yeh motor head hai.','Motor head','यह motor head है।');assert.equal(calls[0].text,'यह motor head है।');assert.equal(calls[0].lang,'hi-IN');
+ voices.shift();n.speak('Yeh motor head hai.','Motor head','यह motor head है।');assert.equal(calls[1].text,'Yeh motor head hai.');
+ assert.equal(voiceForLanguage([{lang:'en-US'},{lang:'en-IN'}],'hinglish').lang,'en-IN');assert.equal(voiceForLanguage([{lang:'fr-FR'}],'english'),null);assert.throws(()=>n.setLanguage('hindi'),RangeError);
 });
 test('blocked maintenance feedback covers the existing bag, hand and connector paths',()=>{
  for(const [kind,action] of [['bag',{type:'fit'}],['terminals',{type:'inspect',area:'pins'}]])assert.equal(reducePractice(initialPractice(kind),action).blocked,true);
@@ -95,16 +94,16 @@ test('narration waits once for asynchronously loaded voices, without leaking lis
   const synth={cancel(){},getVoices:()=>voices,speak:u=>calls.push(u),addEventListener:(type,fn)=>{if(type==='voiceschanged')listeners.add(fn);},removeEventListener:(type,fn)=>listeners.delete(fn)};
   const n=createNarrator({synth,Utterance:class{constructor(t){this.text=t;}},delay:fn=>{pending.set(++next,fn);return next;},clearDelay:id=>pending.delete(id)});
   return {calls,listeners,pending,n,setVoices:list=>{voices=list;}};};
- // voices arrive: the English voice is used, and nothing is left registered
- let t=make();t.n.setEnabled(true);t.n.speak('This is the motor head.','Motor head');
+ // voices arrive: the Hindi voice and text are used, and nothing is left registered
+ let t=make();t.n.setEnabled(true);t.n.setLanguage('hinglish');t.n.speak('Yeh motor head hai.','Motor head','यह motor head है।');
  assert.equal(t.calls.length,0,'speech is held until voices are known');
- t.setVoices([{name:'UK',lang:'en-GB',localService:true}]);[...t.listeners].forEach(fn=>fn());
- assert.equal(t.calls.length,1);assert.equal(t.calls[0].text,'This is the motor head.');assert.equal(t.calls[0].lang,'en-GB');
+ t.setVoices([{name:'Hindi',lang:'hi-IN',localService:true}]);[...t.listeners].forEach(fn=>fn());
+ assert.equal(t.calls.length,1);assert.equal(t.calls[0].text,'यह motor head है।');assert.equal(t.calls[0].lang,'hi-IN');
  assert.equal(t.listeners.size,0,'listener removed once voices arrive');assert.equal(t.pending.size,0,'fallback timer cleared once voices arrive');
- // no voices ever arrive: speak after the fallback delay, and never wait again
- t=make();t.n.setEnabled(true);t.n.speak('This is the fan.','Fan');assert.equal(t.calls.length,0);[...t.pending.values()].forEach(fn=>fn());
- assert.equal(t.calls.length,1);assert.equal(t.calls[0].text,'This is the fan.');assert.equal(t.listeners.size,0);
- t.n.speak('This is the pump.','Pump');assert.equal(t.calls.length,2,'later speech is not delayed once voices were checked');
+ // no voices ever arrive: speak after the fallback delay with the Roman text, and never wait again
+ t=make();t.n.setEnabled(true);t.n.setLanguage('hinglish');t.n.speak('Yeh fan hai.','Fan','यह fan है।');assert.equal(t.calls.length,0);[...t.pending.values()].forEach(fn=>fn());
+ assert.equal(t.calls.length,1);assert.equal(t.calls[0].text,'Yeh fan hai.');assert.equal(t.listeners.size,0);
+ t.n.speak('Yeh pump hai.','Pump','यह pump है।');assert.equal(t.calls.length,2,'later speech is not delayed once voices were checked');
  // a newer request supersedes one still waiting, and the stale listener and timer are removed
  t=make();t.n.setEnabled(true);t.n.speak('One','One');assert.equal(t.listeners.size,1);t.n.speak('Two','Two');assert.equal(t.listeners.size,1,'only the newest request listens');assert.equal(t.pending.size,1);
  t.setVoices([{name:'UK',lang:'en-GB',localService:true}]);[...t.listeners].forEach(fn=>fn());
@@ -129,10 +128,10 @@ test('guide speech is split at sentence ends into short pieces, and reports when
  assert.ok(chunks.some(c=>/^Lift the head onto the stool\./.test(c))&&chunks.at(-1).endsWith('Then secure both clips.'),'sentences stay whole');
  const calls=[];let finished=0;
  const n=createNarrator({synth:{cancel(){},getVoices:()=>[{lang:'en-GB',localService:true}],speak:u=>calls.push(u)},Utterance:class{constructor(t){this.text=t;}}});
- n.setEnabled(true);n.speak(text,'k',()=>finished++);
+ n.setEnabled(true);n.speak(text,'k',null,()=>finished++);
  for(let i=0;i<chunks.length;i++){assert.equal(finished,0,'not finished while pieces remain');calls[i].onend();}
  assert.equal(finished,1,'finished once, after the last piece');
- const quiet=createNarrator({synth:{cancel(){},getVoices:()=>[],speak(){}},Utterance:class{}});let told=0;quiet.speak('x','k',()=>told++);assert.equal(told,1,'with sound off it reports done at once, so a tour never waits for silence');
+ const quiet=createNarrator({synth:{cancel(){},getVoices:()=>[],speak(){}},Utterance:class{}});let told=0;quiet.speak('x','k',null,()=>told++);assert.equal(told,1,'with sound off it reports done at once, so a tour never waits for silence');
 });
 
 test('the voice is on by default in English, and stays off only if the learner turned it off',()=>{
@@ -141,13 +140,13 @@ test('the voice is on by default in English, and stays off only if the learner t
  assert.equal(soundPreference({getItem(){throw new Error('blocked');}}),true,'storage that cannot be read does not silence the guide');
  const synth={cancel(){},speak(){},getVoices(){return [{name:'Daniel',lang:'en-GB',localService:true},{name:'Lekha',lang:'hi-IN',localService:true}];}};
  const narrator=createNarrator({synth,Utterance:class{constructor(text){this.text=text;}}});narrator.setEnabled(soundPreference(store(null)));
- assert.equal(narrator.enabled,true);assert.equal('language' in narrator,false,'there is no language setting');
+ assert.equal(narrator.enabled,true);assert.equal(narrator.language,'english','the voice language starts as English');
 });
 
 test('a browser that refuses speech before any click or key press holds the words back and says them after the first click',()=>{
  const statuses=[],blockedEvents=[];let spoken;const synth={cancel(){},speak(u){spoken=u;},getVoices(){return [{name:'Daniel',lang:'en-GB',localService:true}];}};
  const narrator=createNarrator({synth,Utterance:class{constructor(text){this.text=text;}},onStatus:v=>statuses.push(v),onBlocked:v=>blockedEvents.push(v)});narrator.setEnabled(true);
- const done=[];narrator.speak('Meet your machine.','guide',ok=>done.push(ok));spoken.onerror({error:'not-allowed'});
+ const done=[];narrator.speak('Meet your machine.','guide',null,ok=>done.push(ok));spoken.onerror({error:'not-allowed'});
  assert.equal(narrator.blocked,true);assert.equal(narrator.pending,true,'the words are kept');assert.deepEqual(done,[],'nothing is reported as finished while the voice is held back');assert.match(statuses.at(-1),/as soon as the browser allows/);assert.equal(narrator.enabled,true,'sound stays on');assert.deepEqual(blockedEvents,[true]);
  // the first click or key press: the same words are spoken, not lost
  assert.equal(narrator.retryBlocked(),true);assert.equal(spoken.text,'Meet your machine.');spoken.onstart();assert.equal(narrator.blocked,false,'speech working again clears the notice');assert.deepEqual(blockedEvents,[true,false]);
@@ -156,9 +155,9 @@ test('a browser that refuses speech before any click or key press holds the word
 
 test('speech cut off by newer speech reports false, and a finished one reports true',()=>{
  const calls=[];const n=createNarrator({synth:{cancel(){},getVoices:()=>[{lang:'en-GB',localService:true}],speak:u=>calls.push(u)},Utterance:class{constructor(t){this.text=t;}}});n.setEnabled(true);
- const first=[],second=[];n.speak('First sentence.','a',ok=>first.push(ok));n.speak('Second sentence.','b',ok=>second.push(ok));
+ const first=[],second=[];n.speak('First sentence.','a',null,ok=>first.push(ok));n.speak('Second sentence.','b',null,ok=>second.push(ok));
  assert.deepEqual(first,[false],'the first was interrupted');calls[1].onend();assert.deepEqual(second,[true]);
- const third=[];n.speak('Third.','c',ok=>third.push(ok));n.stop();assert.deepEqual(third,[false],'stopping reports it was not finished');
+ const third=[];n.speak('Third.','c',null,ok=>third.push(ok));n.stop();assert.deepEqual(third,[false],'stopping reports it was not finished');
 });
 
 test('a request made right after a cancel waits a moment, and a swallowed request is asked once more',()=>{
@@ -200,27 +199,30 @@ test('a guide card with a recording plays it, and the browser voice is only the 
  const {clipSources,findClip,clipText,clipKey}=await import('../src/services/guide-audio.jsx');
  const {guideFrames}=await import('../src/models/guide-content.jsx');
  const {existsSync}=await import('node:fs');
- // every guide card, for every kind of machine, has its recording on disk
- const sources=clipSources();assert.ok(sources.length>=15);
- for(const {key,text} of sources)assert.ok(existsSync(new URL(`../src/assets/audio/${key}.mp3`,import.meta.url)),`recording for: ${text.slice(0,50)}`);
- const manifest=Object.fromEntries(sources.map(({key})=>[key,`/static/audio/${key}.mp3`]));
- for(const maintenance of [false,true])for(const frame of guideFrames('guide',{id:'dry-vacuum'},maintenance))assert.ok(findClip(manifest,frame),frame.id);
- assert.ok(sources.every(({key})=>key.startsWith('en-')),'only English recordings exist');
- assert.equal(findClip(manifest,{title:'Something new',caption:'No recording yet.'}),null,'unrecorded wording falls back to the voice');
+  // every Hinglish guide card (machines and page tours) has its recording on disk. English machine cards are recorded too; the English
+ // lines of the page tours have no recording yet, so the browser voice reads them.
+ const sources=clipSources(),have=({key})=>existsSync(new URL(`../src/assets/audio/${key}.mp3`,import.meta.url));
+ const hinglish=sources.filter(c=>c.language==='hinglish');assert.ok(hinglish.length>=29);
+ for(const clip of hinglish)assert.ok(have(clip),`recording for: ${clip.text.slice(0,50)}`);
+ const manifest=Object.fromEntries(sources.filter(have).map(({key})=>[key,`/static/audio/${key}.mp3`]));
+ for(const maintenance of [false,true])for(const language of ['english','hinglish'])for(const frame of guideFrames('guide',{id:'dry-vacuum'},language,maintenance))assert.ok(findClip(manifest,language,frame),`${language} ${frame.id}`);
+ for(const tour of ['home','catalogue','hard-checklist'])for(const frame of guideFrames('guide',{id:tour,pageTour:tour},'hinglish'))assert.ok(findClip(manifest,'hinglish',frame),`hinglish ${frame.id}`);
+ assert.equal(findClip(manifest,'english',guideFrames('guide',{id:'home',pageTour:'home'},'english')[0]),null,'a line without a recording falls back to the voice');
+ assert.equal(findClip(manifest,'english',{title:'Something new',caption:'No recording yet.'}),null,'unrecorded wording falls back to the voice');
  // playing: ends -> done(true); the browser voice stays silent
  const played=[],spoken=[];let audio;
  class FakeAudio{constructor(){audio=this;}play(){played.push(this.src);return Promise.resolve();}pause(){this.paused=true;}}
  const n=createNarrator({synth:{cancel(){},getVoices:()=>[{lang:'en-GB',localService:true}],speak:u=>spoken.push(u)},Utterance:class{constructor(t){this.text=t;}},AudioPlayer:FakeAudio});n.setEnabled(true);
- const done=[];n.speak('Step 1','k',ok=>done.push(ok),'/static/audio/a.mp3');
+ const done=[];n.speak('Step 1','k',null,ok=>done.push(ok),'/static/audio/a.mp3');
  assert.deepEqual(played,['/static/audio/a.mp3']);assert.equal(spoken.length,0);audio.onplaying();audio.onended();assert.deepEqual(done,[true]);
  // a recording that cannot be loaded is read by the voice instead
- n.speak('Words to read','k2',ok=>done.push(ok),'/static/audio/missing.mp3');audio.onerror();assert.equal(spoken.at(-1).text,'Words to read');
+ n.speak('Words to read','k2',null,ok=>done.push(ok),'/static/audio/missing.mp3');audio.onerror();assert.equal(spoken.at(-1).text,'Words to read');
  // stopping silences the recording and reports it was cut off
- n.speak('Step 3','k3',ok=>done.push(ok),'/static/audio/c.mp3');n.stop();assert.equal(audio.paused,true);assert.equal(done.at(-1),false);
+ n.speak('Step 3','k3',null,ok=>done.push(ok),'/static/audio/c.mp3');n.stop();assert.equal(audio.paused,true);assert.equal(done.at(-1),false);
  // refused before any click: kept, then played after the first click
  let refuse=true;const plays=[];class Blocked{constructor(){audio=this;}play(){plays.push(this.src);return refuse?Promise.reject(Object.assign(new Error('no'),{name:'NotAllowedError'})):Promise.resolve();}pause(){}}
  const b=createNarrator({synth:{cancel(){},getVoices:()=>[],speak(){}},Utterance:class{},AudioPlayer:Blocked});b.setEnabled(true);const d2=[];
- b.speak('Hello','k',ok=>d2.push(ok),'/static/audio/b.mp3');await Promise.resolve();await Promise.resolve();
+ b.speak('Hello','k',null,ok=>d2.push(ok),'/static/audio/b.mp3');await Promise.resolve();await Promise.resolve();
  assert.equal(b.blocked,true);assert.equal(b.pending,true);assert.deepEqual(d2,[]);refuse=false;b.retryBlocked();assert.equal(plays.length,2);await Promise.resolve();audio.onplaying();assert.equal(b.blocked,false);audio.onended();assert.deepEqual(d2,[true]);
 });
 
@@ -228,23 +230,25 @@ test('leaving a page silences the guide at once and checks again, without cuttin
  const later=[];let cancels=0,pauses=0;const calls=[];
  class Player{play(){return Promise.resolve();}pause(){pauses++;}}
  const n=createNarrator({synth:{cancel(){cancels++;},getVoices:()=>[{lang:'en-GB',localService:true}],speak:u=>calls.push(u)},Utterance:class{constructor(t){this.text=t;}},AudioPlayer:Player,watchDelay:fn=>{later.push(fn);return later.length;},watchClear:()=>{}});
- n.setEnabled(true);n.speak('Guide words','k',null,'/static/audio/a.mp3');
- const done=[];n.speak('More words','k2',ok=>done.push(ok),'/static/audio/b.mp3');
+ n.setEnabled(true);n.speak('Guide words','k',null,null,'/static/audio/a.mp3');
+ const done=[];n.speak('More words','k2',null,ok=>done.push(ok),'/static/audio/b.mp3');
  cancels=0;pauses=0;later.length=0;n.silence();assert.ok(cancels>=1&&pauses>=1,'stopped at once');assert.deepEqual(done,[false]);
  assert.equal(later.length,3,'three later checks');const before=cancels;later.forEach(fn=>fn());assert.equal(cancels,before+3,'each check cancels again');
  // something new starts speaking after leaving: the later checks leave it alone
- later.length=0;n.silence();n.speak('Next page words','k3',null);const c=cancels;later.slice(0,3).forEach(fn=>fn());assert.equal(cancels,c,'new speech is not cut off');
+ later.length=0;n.silence();n.speak('Next page words','k3',null,null);const c=cancels;later.slice(0,3).forEach(fn=>fn());assert.equal(cancels,c,'new speech is not cut off');
 });
 
-test('a part name is read plainly in the English voice', async()=>{
+test('in Hinglish a part name is still read plainly in the English voice', async()=>{
  const voices=[{lang:'hi-IN',localService:true},{lang:'en-GB',localService:true}],calls=[],timers=[];
  const n=createNarrator({synth:{cancel(){},getVoices:()=>voices,speak:u=>calls.push(u)},Utterance:class{constructor(t){this.text=t;}},delay:fn=>timers.push(fn),clearDelay(){},watchDelay:()=>0,watchClear(){}});
- n.setEnabled(true);const spoken=partNameSpeech({name:'Motor head cover'});n.hover(spoken.text,'Motor head cover');
+ n.setEnabled(true);n.setLanguage('hinglish');const spoken=partNameSpeech({name:'Motor head cover'},'hinglish');n.hover(spoken.text,'Motor head cover',spoken.voice);
  while(timers.length)timers.shift()();
- assert.equal(calls.at(-1).text,'Motor head cover');assert.equal(calls.at(-1).voice.lang,'en-GB');
+ assert.equal(calls.at(-1).text,'Motor head cover');assert.equal(calls.at(-1).voice.lang,'en-GB');assert.equal(n.language,'hinglish');
 });
 
-test('the guide draws no dialogue box: voice, highlight and actions only', async()=>{
+test('the guide is a voice, a ring and one small step card (words, Back, Next, Stop): no dialogue box over the page', async()=>{
  const {readFileSync}=await import('node:fs'),src=readFileSync(new URL('../src/controllers/guidance.jsx',import.meta.url),'utf8'),css=readFileSync(new URL('../src/views/styles/style.css',import.meta.url),'utf8');
- assert.doesNotMatch(src+css,/tour-card|tour-title|tour-copy/);assert.match(src,/tour-spotlight/);assert.match(src,/'Stop guide':'Guide'/);
+ assert.doesNotMatch(src+css,/tour-copy|tour-dialog|tour-modal/);assert.match(src,/tour-spotlight/);assert.match(src,/'Stop guide':'Guide'/);
+ assert.match(src,/data-tour="back"[\s\S]*data-tour="next"[\s\S]*data-tour="stop"/,'Back, Next and Stop are on the card');
+ assert.match(css,/\.guided-tour\{[^}]*pointer-events:none/,'the overlay never blocks the page');assert.match(css,/\.tour-card\{[^}]*pointer-events:auto/);
 });
