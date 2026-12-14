@@ -1,0 +1,101 @@
+/* React mounts into one element; it must not become a box of its own, so the shared layout rules apply unchanged. */
+#root{display:contents}
+
+/* ---- Training Academy theme: the frame around every page. Colours come from the --lv-* tokens in look/look.css. ---- */
+html{background:var(--lv-bg)}
+body{color:var(--lv-ink)}
+a{color:var(--lv-primary)}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid var(--lv-focus);outline-offset:3px}
+/* on the dark sidebar and the dark hero the ring is amber, so it always stands out from what is behind it */
+.sidebar :focus-visible,.tr-hero :focus-visible{outline-color:var(--lv-focus-dark)}
+.skip{background:var(--lv-surface);color:var(--lv-ink);border-radius:4px;font-weight:600}
+.lv-icon{display:block;flex:none}
+
+/* sidebar */
+.sidebar{background:linear-gradient(180deg,var(--lv-green),var(--lv-green-deep));color:var(--lv-green-ink);border-right:3px solid var(--lv-amber)}
+.brand{color:#fff;text-align:left;padding:0 8px 18px}
+.brand .brand-full{font-size:17px;letter-spacing:.1em}
+.brand .brand-full::before{content:"";display:inline-block;width:12px;height:12px;margin-right:10px;border-radius:0;background:var(--lv-green-3);border-bottom:3px solid var(--lv-amber)}
+.nav-caption{color:var(--lv-green-muted);font-size:10px;letter-spacing:1.6px;margin:6px 8px 16px}
+nav{scrollbar-color:var(--lv-green-3) transparent}
+.department{margin:0 0 10px}
+.department>summary{font-size:13.5px;padding:12px 10px;color:#fff;background:var(--lv-green-2);border:1px solid rgba(200,162,74,.22);border-radius:4px;gap:10px}
+.department[open]>summary{background:var(--lv-green-3)}
+.department>summary:hover{border-color:var(--lv-violet)}
+.department-symbol{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:rgba(200,162,74,.16);color:#e8d39a}
+.department-content{padding:8px 0 0 10px}
+.department-content details>summary{font-size:12px;color:var(--lv-green-muted);padding:7px 0}
+.department-content details details{border-left-color:var(--lv-green-3)}
+.nav-leaf{font-size:13px;line-height:1.35;color:var(--lv-green-ink);border-radius:4px;padding:9px 10px;margin:2px 0;text-decoration:none;min-height:38px}
+.nav-leaf small,.nav-equipment-note{font-size:10.5px;color:var(--lv-green-muted)}
+.nav-leaf:hover{background:var(--lv-green-2);color:#fff}
+.nav-leaf.selected{background:var(--lv-green-3);color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--lv-amber)}
+.nav-leaf.selected small{color:#e3f3ec}
+.sidebar-user{margin:0 0 6px;padding:8px 10px;border-left:3px solid var(--lv-amber);background:var(--lv-green-2);border-radius:0 4px 4px 0;color:var(--lv-green-ink);font-size:12px;line-height:1.35}
+.sidebar-user strong{display:block;color:#fff;font-size:13px}
+.sidebar-user span{color:var(--lv-green-muted)}
+.live-dot{background:var(--lv-amber)}
+.sidebar-bottom{font-size:11px}
+.sidebar-bottom p{color:var(--lv-green-muted)}
+.sidebar-bottom button{color:var(--lv-green-ink);font-size:12px}
+.sidebar-bottom button:hover{background:none;color:#fff}
+@media(min-width:1051px){
+ .nav-collapsed .department>summary{font-size:0;padding:11px 0;justify-content:center;gap:0}
+ .nav-collapsed .department-symbol{width:34px;height:34px}
+ .nav-collapsed .brand{text-align:center}
+ .nav-collapsed .sidebar-user{display:none}
+ .nav-collapsed .brand .brand-full::before{display:none}
+}
+
+/* header, page and footer */
+header{background:var(--lv-surface);border-bottom:1px solid var(--lv-line)}
+.breadcrumb{font-size:12.5px;color:var(--lv-muted)}
+.breadcrumb strong{color:var(--lv-ink);font-weight:600}
+.breadcrumb span{color:#66758a}
+.version{font-size:10px;letter-spacing:1.4px;color:var(--lv-muted)}
+#menu{color:var(--lv-ink);border-radius:4px;min-width:40px;min-height:40px}
+/* sign out sits in the sidebar, above the collapse button */
+.sidebar-bottom #sign-out{display:block;min-height:36px;width:100%;margin-bottom:4px;text-align:left;font-size:12px}
+
+/* sign-in (its rules are in views/login/login.css) and the admin page */
+.lv-admin-people label{font-weight:600;font-size:14px}
+.lv-admin select{min-height:44px;padding:8px 12px;border:1px solid #8393a8;border-radius:4px;background:#fff;color:var(--lv-ink);font:inherit}
+p.lv-error{color:var(--lv-danger);font-weight:600}
+.lv-admin h2{margin-top:28px}
+.lv-admin-roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.lv-admin fieldset{border:1px solid var(--lv-line);border-radius:var(--lv-radius);background:var(--lv-surface);padding:14px}
+.lv-admin legend{font-weight:700;padding:0 6px}
+.lv-admin-group{display:grid;gap:6px;margin-bottom:12px}
+.lv-admin-group label:not(:first-child){padding-left:22px}
+.lv-admin-people{list-style:none;padding:0;display:grid;gap:8px;max-width:560px}
+.lv-admin-people li{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.eyebrow{font-size:11px;letter-spacing:1.4px;color:var(--lv-primary)}
+h1{color:var(--lv-ink)}
+h1 span{color:var(--lv-primary)}
+.app-footer{font-size:11px;color:var(--lv-muted);border-top:1px solid var(--lv-line);margin-top:24px;padding-top:16px}
+.app-footer>span:first-child{font-size:11px}
+#nav-backdrop{background:rgba(11,31,58,.6)}
+button{border-radius:4px}
+button:hover{border-color:var(--lv-primary);background:var(--lv-primary-soft)}
+button[aria-pressed=true]{background:var(--lv-primary-soft);border-color:var(--lv-primary);color:var(--lv-primary-strong)}
+.lab-loading,.lab-error{color:var(--lv-muted)}
+
+/* a plain content page (the pages build on this) */
+.lv-page{display:flex;flex-direction:column;gap:14px;max-width:1200px}
+.lv-page h1{font-family:var(--font-display);margin:0}
+.lv-page p{margin:0;max-width:65ch;color:var(--lv-muted);font-size:16px}
+
+/* ---- home: the Home page styles are in home.css ---- */
+.tr-home .lv-note,.lv-note{font-size:13px;color:var(--lv-muted);border-top-color:var(--lv-line)}
+.lv-note strong{color:var(--lv-ink)}
+
+/* ---- Hard Services catalogue: readable sizes and AA text ---- */
+#catalogue h1{font-family:var(--font-display);margin:8px 0 0}
+.hl-catalogue article{border-color:var(--lv-line);border-radius:var(--lv-radius)}
+.hl-catalogue-symbol{background:var(--lv-primary-soft);border-color:var(--lv-line);color:var(--lv-primary-strong)}
+.hl-catalogue h2{color:var(--lv-ink)}
+.hl-catalogue strong{font-size:12.5px;color:var(--lv-primary-strong)}
+.hl-catalogue p{font-size:14.5px;line-height:1.6;color:var(--lv-muted)}
+.hl-catalogue small{font-size:12.5px;color:var(--lv-muted)}
+.hl-catalogue button{font-size:14px;font-weight:600;color:var(--lv-primary-strong);border-top-color:var(--lv-line);min-height:44px}
+.hl-catalogue button:hover{background:none;text-decoration:underline}

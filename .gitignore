@@ -1,0 +1,9 @@
+node_modules/
+dist/
+output/
+tmp/
+.claude/
+.env
+.env.*
+.DS_Store
+*.log
