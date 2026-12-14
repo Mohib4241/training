@@ -40,7 +40,7 @@ function PageLink({to,label,route}){
 export function Sidebar({route,shell}){
  const hard=['hardlab','catalogue','hard-checklist'].includes(route.page),soft=['module','soft-checklist','scrubber'].includes(route.page),access=useAccess(),{user}=useSession();
  return <aside className="sidebar" aria-label="Main navigation" inert={shell.narrow&&!shell.open}>
-  <a href="#home" className="brand" aria-label="Training Academy home"><span className="brand-full">TRAINING ACADEMY</span><span className="brand-mark" aria-hidden="true">TA</span></a>
+  <a href="#home" className="brand" aria-label="Training Academy home"><span className="brand-full">TRAINING ACADEMY</span><span className="brand-mark" aria-hidden="true">E</span></a>
   <div className="nav-caption">LEARN · PRACTISE · MAINTAIN</div>
   <nav id="library">
    {access.can('soft')&&<Department id="soft-nav" icon="soft" title="Soft Services" route={route} openHere={soft} shell={shell}><details open><summary>Equipment</summary><Tree nodes={visibleTree(SOFT_TREE,access)} route={route}/></details></Department>}

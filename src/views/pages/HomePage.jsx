@@ -24,7 +24,7 @@ export function HomePage(){
  const first=open(MACHINE)?MACHINE:open(HARD)?HARD:null,second=open(PRACTICE)?PRACTICE:open(HARD_PRACTICE)?HARD_PRACTICE:null;
  return <section id="home" className="tr-home">
 <div className="tr-util"><span>Signed in as <strong>{user}</strong></span><span className="tr-role">{role}</span></div>
-<div className="tr-bar"><span className="tr-brand"><i aria-hidden="true"><Icon name="soft" size={20}/></i><span>Training Academy<small>Facilities management</small></span></span>
+<div className="tr-bar"><span className="tr-brand"><i aria-hidden="true">E</i><span>Training Academy<small>Facilities management</small></span></span>
  <nav aria-label="On this page"><button type="button" onClick={()=>jump('home-services')}>How it works</button><button type="button" onClick={()=>jump('home-tracks')}>Your sections</button></nav></div>
 <div className="tr-hero">
  <div className="tr-hero-copy">

@@ -8,7 +8,7 @@
 .tr-util{display:flex;flex-wrap:wrap;gap:4px 22px;padding:9px 18px;background:var(--lv-side);color:var(--lv-side-muted);font-size:13px;border-radius:var(--lv-radius) var(--lv-radius) 0 0;margin-bottom:-28px}
 .tr-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 24px;padding:0 18px;background:var(--lv-surface);border:1px solid var(--lv-line);border-top:0;margin-bottom:-14px}
 .tr-brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:17px;color:var(--lv-side);padding:10px 0}
-.tr-brand i{display:grid;place-items:center;width:32px;height:32px;background:var(--lv-primary);color:#fff;border-bottom:3px solid var(--lv-amber);font-style:normal}
+.tr-brand i{font:700 20px/1 var(--font-display);display:grid;place-items:center;width:32px;height:32px;background:var(--lv-primary);color:#fff;border-bottom:3px solid var(--lv-amber);font-style:normal}
 .tr-brand small{display:block;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:var(--lv-muted);margin-top:-1px}
 .tr-bar nav{display:flex;flex-direction:row;flex-wrap:wrap;gap:0;padding:0;background:none;border:0;position:static;width:auto;height:auto}
 .tr-bar nav button{width:auto;min-height:44px;white-space:nowrap;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--lv-ink);font:600 14.5px var(--font-body);cursor:pointer}
