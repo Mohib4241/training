@@ -31,9 +31,6 @@ nav{scrollbar-color:var(--lv-green-3) transparent}
 .nav-leaf:hover{background:var(--lv-green-2);color:#fff}
 .nav-leaf.selected{background:var(--lv-green-3);color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--lv-amber)}
 .nav-leaf.selected small{color:#e3f3ec}
-.sidebar-user{margin:0 0 6px;padding:8px 10px;border-left:3px solid var(--lv-amber);background:var(--lv-green-2);border-radius:0 4px 4px 0;color:var(--lv-green-ink);font-size:12px;line-height:1.35}
-.sidebar-user strong{display:block;color:#fff;font-size:13px}
-.sidebar-user span{color:var(--lv-green-muted)}
 .live-dot{background:var(--lv-amber)}
 .sidebar-bottom{font-size:11px}
 .sidebar-bottom p{color:var(--lv-green-muted)}
@@ -43,7 +40,6 @@ nav{scrollbar-color:var(--lv-green-3) transparent}
  .nav-collapsed .department>summary{font-size:0;padding:11px 0;justify-content:center;gap:0}
  .nav-collapsed .department-symbol{width:34px;height:34px}
  .nav-collapsed .brand{text-align:center}
- .nav-collapsed .sidebar-user{display:none}
  .nav-collapsed .brand .brand-full::before{display:none}
 }
 
@@ -55,20 +51,8 @@ header{background:var(--lv-surface);border-bottom:1px solid var(--lv-line)}
 .version{font-size:10px;letter-spacing:1.4px;color:var(--lv-muted)}
 #menu{color:var(--lv-ink);border-radius:4px;min-width:40px;min-height:40px}
 /* sign out sits in the sidebar, above the collapse button */
-.sidebar-bottom #sign-out{display:block;min-height:36px;width:100%;margin-bottom:4px;text-align:left;font-size:12px}
 
-/* sign-in (its rules are in views/login/login.css) and the admin page */
-.lv-admin-people label{font-weight:600;font-size:14px}
-.lv-admin select{min-height:44px;padding:8px 12px;border:1px solid #8393a8;border-radius:4px;background:#fff;color:var(--lv-ink);font:inherit}
 p.lv-error{color:var(--lv-danger);font-weight:600}
-.lv-admin h2{margin-top:28px}
-.lv-admin-roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-.lv-admin fieldset{border:1px solid var(--lv-line);border-radius:var(--lv-radius);background:var(--lv-surface);padding:14px}
-.lv-admin legend{font-weight:700;padding:0 6px}
-.lv-admin-group{display:grid;gap:6px;margin-bottom:12px}
-.lv-admin-group label:not(:first-child){padding-left:22px}
-.lv-admin-people{list-style:none;padding:0;display:grid;gap:8px;max-width:560px}
-.lv-admin-people li{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .eyebrow{font-size:11px;letter-spacing:1.4px;color:var(--lv-primary)}
 h1{color:var(--lv-ink)}
 h1 span{color:var(--lv-primary)}

@@ -38,7 +38,7 @@ test('the React app is the site: one page at the root with one hashed stylesheet
 
 test('three.js, every equipment screen and the catalogue are lazy chunks, not part of the first load',()=>{
  const entry=read(entryUrl);
- for(const name of ['EquipmentScreen','CataloguePage','LoginPage','HomePage','InstallBanner'])assert.match(entry,new RegExp(`import\\("\\./chunks/${name}-[A-Z0-9]{8}\\.js"\\)`),`${name} is dynamically imported by the entry`);
+ for(const name of ['EquipmentScreen','CataloguePage','HomePage','InstallBanner'])assert.match(entry,new RegExp(`import\\("\\./chunks/${name}-[A-Z0-9]{8}\\.js"\\)`),`${name} is dynamically imported by the entry`);
  const lazy=new Set(chunks.flatMap(lazyImports));
  for(const name of ['viewer','maintenance3d','maintenance-text','hard-lab','scrubber']){const [url]=named(name);assert.ok(url,`${name} is its own chunk`);assert.ok(lazy.has(url),`${name} is loaded by a dynamic import`);}
  assert.doesNotMatch(eagerCode(),/WebGLRenderer/,'3D engine stays out of the eager graph');

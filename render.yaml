@@ -8,15 +8,6 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Salt and hash per account, never the password (make them with: npm run hash-password -- soft 'password').
-      - {key: SOFT_SALT, sync: false}
-      - {key: SOFT_HASH, sync: false}
-      - {key: HARD_SALT, sync: false}
-      - {key: HARD_HASH, sync: false}
-      - {key: ADMIN_SALT, sync: false}
-      - {key: ADMIN_HASH, sync: false}
-      # Signs the 15-minute access token and the 2-day refresh token (make one with: npm run session-key).
-      - {key: SESSION_KEY, sync: false}
     headers:
       - path: /*
         name: X-Content-Type-Options

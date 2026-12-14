@@ -5,10 +5,6 @@ import {createHash} from 'node:crypto';
 import {brotliCompressSync,gzipSync,constants} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {join,extname,relative,sep} from 'node:path';
-// the account salts and hashes are settings (see .env.example); a local .env is read when present, a host's own settings win
-try{process.loadEnvFile?.(new URL('./.env',import.meta.url));}catch{}
-const USERS_ENV=Object.fromEntries(['SOFT','HARD','ADMIN'].flatMap(k=>['SALT','HASH'].map(f=>[`${k}_${f}`,process.env[`${k}_${f}`]||''])).concat([['SESSION_KEY',process.env.SESSION_KEY||'']]));
-if(Object.values(USERS_ENV).some(v=>!v))console.warn('Warning: SOFT/HARD/ADMIN _SALT and _HASH settings or SESSION_KEY are missing, so the accounts without them cannot sign in (see .env.example).');
 const root=fileURLToPath(new URL('./',import.meta.url)),src=join(root,'src'),dist=join(root,'dist'),out=join(dist,'static');
 const hash=buffer=>createHash('sha256').update(buffer).digest('hex').slice(0,10);
 const url=file=>'/'+relative(dist,file).split(sep).join('/');
@@ -23,7 +19,7 @@ await mkdir(join(out,'audio'),{recursive:true});
 for(const file of (await readdir(audioDir).catch(()=>[])).filter(name=>name.endsWith('.mp3'))){const body=await readFile(join(audioDir,file)),key=file.slice(0,-4),name=`audio/${key}-${hash(body)}.mp3`;await writeFile(join(out,name),body);clips[key]=`/static/${name}`;}
 
 // Code splitting keeps three.js and every equipment screen out of the first load; they download when their page opens.
-const result=await build({entryPoints:{app:join(src,'main.jsx')},outdir:out,entryNames:'[name]-[hash]',chunkNames:'chunks/[name]-[hash]',assetNames:'fonts/[name]-[hash]',bundle:true,splitting:true,minify:true,format:'esm',target:'es2022',jsx:'automatic',legalComments:'eof',metafile:true,absWorkingDir:root,loader:{'.hud':'text','.html':'text','.woff2':'file'},define:{'process.env.NODE_ENV':'"production"',__GUIDE_CLIPS__:JSON.stringify(clips),__USERS_ENV__:JSON.stringify(USERS_ENV)},logLevel:'warning'});
+const result=await build({entryPoints:{app:join(src,'main.jsx')},outdir:out,entryNames:'[name]-[hash]',chunkNames:'chunks/[name]-[hash]',assetNames:'fonts/[name]-[hash]',bundle:true,splitting:true,minify:true,format:'esm',target:'es2022',jsx:'automatic',legalComments:'eof',metafile:true,absWorkingDir:root,loader:{'.hud':'text','.html':'text','.woff2':'file'},define:{'process.env.NODE_ENV':'"production"',__GUIDE_CLIPS__:JSON.stringify(clips)},logLevel:'warning'});
 const outputs=result.metafile.outputs,appKey=Object.keys(outputs).find(key=>outputs[key].entryPoint?.endsWith('src/main.jsx'));
 if(!appKey||!outputs[appKey].cssBundle)throw new Error('esbuild did not emit the app and its stylesheet');
 const app=join(root,appKey),styles=join(root,outputs[appKey].cssBundle);

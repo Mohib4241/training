@@ -32,7 +32,7 @@ test('the folder tree in the README lists real paths',()=>{
 
 test('files the docs link to exist',()=>{
  for(const file of DOCS)for(const [,target] of read(file).matchAll(/\]\(((?:docs\/)?[\w./-]+\.md)\)/g))assert.ok(existsSync(join(root,target.startsWith('docs/')&&file.startsWith('docs/')?target.slice(5):target))||existsSync(join(root,target)),`${file} -> ${target}`);
- for(const file of ['THIRD_PARTY_NOTICES.md','render.yaml','.gitignore','scripts/hash-password.mjs'])assert.ok(existsSync(join(root,file)),file);
+ for(const file of ['THIRD_PARTY_NOTICES.md','render.yaml','.gitignore'])assert.ok(existsSync(join(root,file)),file);
 });
 
 test('the docs and notices carry no old name, plaintext password or tool attribution',()=>{

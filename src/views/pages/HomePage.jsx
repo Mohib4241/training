@@ -1,12 +1,9 @@
 import {openCleaningPractice} from '../../controllers/intent.controller.jsx';
 import {TRACKS} from '../../models/catalogue.model.jsx';
-import {visibleTracks,canOpen,ROLE_LABELS} from '../../models/access.model.jsx';
 import {navigate} from '../../controllers/router.controller.jsx';
-import {useAccess} from '../../controllers/access.controller.jsx';
-import {useSession} from '../../controllers/auth.controller.jsx';
 import {Icon} from '../components/Icon.jsx';
 
-const MACHINE={page:'module',machine:'dry-vacuum'},PRACTICE={page:'soft-checklist',machine:'dry-vacuum'},HARD={page:'catalogue'},HARD_PRACTICE={page:'hard-checklist'};
+const MACHINE={page:'module',machine:'dry-vacuum'},PRACTICE={page:'soft-checklist',machine:'dry-vacuum'};
 const jump=id=>{const target=document.getElementById(id);if(!target)return;target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});target.focus({preventScroll:true});};
 
 function Tracks({tracks}){
@@ -18,12 +15,10 @@ function Tracks({tracks}){
 }
 
 export function HomePage(){
- // only what the person's role may open is offered: soft sees Soft Services, hard sees Hard Services, admin sees both
- const access=useAccess(),{user}=useSession(),open=to=>canOpen(access,to),tracks=visibleTracks(TRACKS,access),items=tracks.flatMap(track=>track.items);
- const machines=items.length,tasks=items.reduce((sum,item)=>sum+item.tasks,0),role=ROLE_LABELS[access.role]||'';
- const first=open(MACHINE)?MACHINE:open(HARD)?HARD:null,second=open(PRACTICE)?PRACTICE:open(HARD_PRACTICE)?HARD_PRACTICE:null;
+ const tracks=TRACKS,items=tracks.flatMap(track=>track.items);
+ const machines=items.length,tasks=items.reduce((sum,item)=>sum+item.tasks,0);
+ const first=MACHINE,second=PRACTICE;
  return <section id="home" className="tr-home">
-<div className="tr-util"><span>Signed in as <strong>{user}</strong></span><span className="tr-role">{role}</span></div>
 <div className="tr-bar"><span className="tr-brand"><i aria-hidden="true">E</i><span>Training Academy<small>Facilities management</small></span></span>
  <nav aria-label="On this page"><button type="button" onClick={()=>jump('home-services')}>How it works</button><button type="button" onClick={()=>jump('home-tracks')}>Your sections</button></nav></div>
 <div className="tr-hero">
@@ -31,7 +26,7 @@ export function HomePage(){
   <span className="eyebrow">TRAINING ACADEMY · FACILITIES MANAGEMENT</span>
   <h1>Learn the machine<span>.</span><br/>Practise the task<span>.</span></h1>
   <p>Open each machine in 3D and see what every part does. Then do the maintenance steps yourself, in order, and check your work against the checklist.</p>
-  <div className="tr-actions">{first&&<button type="button" id="home-machine" className="tr-primary" onClick={()=>navigate(first)}>Open a machine <span aria-hidden="true">↗</span></button>}{second&&<button type="button" id="home-maintenance" className="tr-secondary" onClick={()=>navigate(second)}>Practise a task →</button>}</div>
+  <div className="tr-actions"><button type="button" id="home-machine" className="tr-primary" onClick={()=>navigate(first)}>Open a machine <span aria-hidden="true">↗</span></button><button type="button" id="home-maintenance" className="tr-secondary" onClick={()=>navigate(second)}>Practise a task →</button></div>
  </div>
  <div className="tr-skyline" aria-hidden="true"><i/><i/><i/><i/><i/><i/></div>
 </div>
@@ -46,15 +41,15 @@ export function HomePage(){
 </ol>
 
 <div className="tr-tools tr-goals">
- <article><span className="tr-tool-icon"><Icon name="soft"/></span><h3>Learn the machine</h3><p>See every part and how the machine works before anyone touches the real one.</p>{first&&<button type="button" onClick={()=>navigate(first)}>Open a machine →</button>}</article>
- <article><span className="tr-tool-icon"><Icon name="check"/></span><h3>Practise the task</h3><p>Switch off and unplug first, then work through the steps. A mistake points you back to the checklist.</p>{second&&<button type="button" id="home-practice" onClick={()=>navigate(second)}>Try a task →</button>}</article>
- {open(MACHINE)&&<article><span className="tr-tool-icon"><Icon name="flow"/></span><h3>Clean a floor</h3><p>Switch the floor from tiles to carpet and watch the pickup change. Watch the scrubber clean lane by lane.</p><button type="button" id="home-cleaning" onClick={openCleaningPractice}>Try floor cleaning →</button></article>}
+ <article><span className="tr-tool-icon"><Icon name="soft"/></span><h3>Learn the machine</h3><p>See every part and how the machine works before anyone touches the real one.</p><button type="button" onClick={()=>navigate(first)}>Open a machine →</button></article>
+ <article><span className="tr-tool-icon"><Icon name="check"/></span><h3>Practise the task</h3><p>Switch off and unplug first, then work through the steps. A mistake points you back to the checklist.</p><button type="button" id="home-practice" onClick={()=>navigate(second)}>Try a task →</button></article>
+ <article><span className="tr-tool-icon"><Icon name="flow"/></span><h3>Clean a floor</h3><p>Switch the floor from tiles to carpet and watch the pickup change. Watch the scrubber clean lane by lane.</p><button type="button" id="home-cleaning" onClick={openCleaningPractice}>Try floor cleaning →</button></article>
 </div>
 
-<div className="tr-heading" id="home-tracks" tabIndex={-1}><div><span className="eyebrow">YOUR SECTIONS</span><h2>{role}</h2></div><p>Each machine opens in 3D, with its practice tasks beside it.</p></div>
+<div className="tr-heading" id="home-tracks" tabIndex={-1}><div><span className="eyebrow">YOUR SECTIONS</span><h2>Soft and Hard Services</h2></div><p>Each machine opens in 3D, with its practice tasks beside it.</p></div>
 <Tracks tracks={tracks}/>
 
 <div className="lv-note"><strong>Understand before you operate.</strong><span>These are learning tools. Follow the equipment manual, your site procedures and the limits of your training.</span></div>
-<footer className="tr-foot"><div className="tr-foot-bot"><span>Training Academy</span><span>{role} · Facilities management training</span></div></footer>
+<footer className="tr-foot"><div className="tr-foot-bot"><span>Training Academy</span><span>Facilities management training</span></div></footer>
 </section>;
 }
