@@ -1,4 +1,5 @@
 // Signing in and out: the controller checks the users model, keeps only the username in the tab, and looks the role up again on a reload.
+import {DEMO} from './helpers/demo-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdirSync,rmSync} from 'node:fs';

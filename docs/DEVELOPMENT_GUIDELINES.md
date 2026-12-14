@@ -28,7 +28,7 @@
 
 ## 4. Adding things
 
-- **A user:** `npm run hash-password -- 'the-password'`, paste the salt and hash as a new entry in `src/models/users.model.jsx`, and map the role in `SECTIONS_OF` in `access.model.jsx` if it is a new role. Add a test.
+- **A user:** `npm run hash-password -- soft 'the-password'`, set the printed `<NAME>_SALT` and `<NAME>_HASH` in `.env` and on the host (add the account to `ACCOUNTS` in `src/models/users.model.jsx` if it is new), and map the role in `SECTIONS_OF` in `access.model.jsx` if it is a new role. Add a test.
 - **A machine:** see "Add a machine" in the README.
 
 ## 5. Tests and delivery

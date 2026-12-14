@@ -1,12 +1,20 @@
-// Model: the three demo accounts. Only salted PBKDF2-SHA256 hashes are kept here (make one with scripts/hash-password.mjs).
+// Model: the three demo accounts (soft, hard, admin). Only salted PBKDF2-SHA256 hashes are used, and they come from settings, not from the code (make one with scripts/hash-password.mjs).
 // This is a demo gate: the bundle is public, so anyone can read these hashes and try guesses offline. Real protection needs a backend.
 import {hashPassword,constantTimeEqual,ITERATIONS} from './password.model.jsx';
 
-export const USERS=Object.freeze([
- {username:'soft',role:'soft',salt:'078cf8310da37a53195cc87267b6ed52',iterations:ITERATIONS,hash:'bf1cdcce36fbf0b639bb95e6d1caca14bd02d41e937997b6907fdb6f68f29c27'},
- {username:'hard',role:'hard',salt:'d1b2a4749092e909634c68284d927ff8',iterations:ITERATIONS,hash:'20283e3eb2694559b144e59e9fbc2f5ef959dcdd6d64229884423960253a44cf'},
- {username:'admin',role:'admin',salt:'40fb0cf8ce7deed18d40a3c13396c159',iterations:ITERATIONS,hash:'d9816bf1688c0f0b8db193cc36194bfcb6b27a1a517b095d1808c102027525ba'}
-].map(Object.freeze));
+// The salts and hashes are not in the repository: they are settings (SOFT_SALT, SOFT_HASH, HARD_SALT, ... ADMIN_HASH) read when the site is built.
+// build.mjs copies those six values into the bundle as __USERS_ENV__; tests and scripts read process.env instead.
+export const ACCOUNTS=Object.freeze([{username:'soft',role:'soft'},{username:'hard',role:'hard'},{username:'admin',role:'admin'}]);
+/** The accounts whose salt and hash are both set (32 hex salt, 64 hex hash). An account with a missing or malformed value is left out, never half-set. */
+export function usersFromEnv(env={}){
+ return Object.freeze(ACCOUNTS.flatMap(({username,role})=>{
+  const key=username.toUpperCase(),salt=String(env[`${key}_SALT`]??'').trim().toLowerCase(),hash=String(env[`${key}_HASH`]??'').trim().toLowerCase();
+  return /^[0-9a-f]{32}$/.test(salt)&&/^[0-9a-f]{64}$/.test(hash)?[Object.freeze({username,role,salt,iterations:ITERATIONS,hash})]:[];
+ }));
+}
+export const USERS=usersFromEnv(typeof __USERS_ENV__!=='undefined'?__USERS_ENV__:(globalThis.process?.env||{}));
+/** False when no account is set up (the six settings are missing): sign-in then says so instead of "wrong password". */
+export const signInReady=USERS.length>0;
 
 /** The account with this name (names are lower case), or null. */
 export const findUser=name=>USERS.find(user=>user.username===String(name??'').trim().toLowerCase())||null;
@@ -14,7 +22,7 @@ export const findUser=name=>USERS.find(user=>user.username===String(name??'').tr
 export const roleOf=name=>findUser(name)?.role??null;
 
 // an unknown name still costs one full hash, so the answer time does not tell which names exist
-const DECOY=USERS[0];
+const DECOY=USERS[0]||{salt:'0'.repeat(32),iterations:ITERATIONS,hash:'0'.repeat(64)};
 /** The account when the name and password match, else null. Never throws for a wrong name or password. */
 export async function verifyLogin(username,password,users=USERS){
  const user=users.find(item=>item.username===String(username??'').trim().toLowerCase())||null,target=user||DECOY;

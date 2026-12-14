@@ -51,7 +51,7 @@ Training Academy is a single-page React 19 app with Three.js 3D machines, built 
 ## 7. Decisions and why
 
 - **Hash routing.** A static host needs no rewrite rules, and every page still has its own address.
-- **Hashes, not passwords, in the bundle.** The owner asked for hard-coded hashed passwords. The hashes are still public, so this is a demo gate; the README says so and a real backend is the answer for real protection.
+- **Hashes, not passwords, in the bundle.** The salts and hashes are environment settings (`.env` locally, the host's environment on Render), read by `build.mjs`, so they are not in Git. They are still baked into the public bundle, so this is a demo gate; the README says so and a real backend is the answer for real protection.
 - **Role looked up, never stored.** The session keeps a username only.
 - **Access in one model.** One pure module decides everything, so the menus, the home page and the route guard cannot disagree.
 - **Procedural visuals only.** No images, wasm, workers, camera or microphone: the app stays small and the privacy statement stays short.

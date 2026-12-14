@@ -1,16 +1,16 @@
 // The three hard-coded accounts: hashes verify, plaintext is nowhere in the code, and the roles map to the right sections.
 // The passwords below are the owner's demo values for this app; they may appear in tests only.
+import {DEMO} from './helpers/demo-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,statSync} from 'node:fs';
 import {join,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {USERS,findUser,roleOf,verifyLogin} from '../src/models/users.model.jsx';
+import {USERS,findUser,roleOf,verifyLogin,usersFromEnv,signInReady} from '../src/models/users.model.jsx';
 import {hashPassword,constantTimeEqual,newSalt,fromHex,toHex,ITERATIONS} from '../src/models/password.model.jsx';
 import {makeAccess} from '../src/models/access.model.jsx';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-const DEMO={soft:'soft-Demo#2026',hard:'hard-Demo#2026',admin:'admin-Demo#2026'};
 const files=dir=>readdirSync(dir).flatMap(name=>{if(['node_modules','dist','.git','tmp'].includes(name))return [];const path=join(dir,name);return statSync(path).isDirectory()?files(path):[path];});
 
 test('each account verifies with its own password and with nothing else',async()=>{
@@ -73,4 +73,18 @@ test('no Supabase, backend or network sign-in is left: the sign-in code makes no
   assert.doesNotMatch(body,/supabase|role_access|sb_publishable/i,name);
   if(/(users|password)\.model|auth\.controller|session\.service/.test(name))assert.doesNotMatch(body,/\bfetch\(|XMLHttpRequest|WebSocket|localStorage/,`${name} makes no request and keeps nothing across sessions`);
  }
+});
+
+test('the accounts come from settings: a missing or malformed pair leaves that account out, and nothing is read from the code',()=>{
+ assert.equal(signInReady,true);
+ const ok={SOFT_SALT:'a'.repeat(32),SOFT_HASH:'b'.repeat(64),HARD_SALT:'c'.repeat(32),HARD_HASH:'d'.repeat(64),ADMIN_SALT:'e'.repeat(32),ADMIN_HASH:'f'.repeat(64)};
+ assert.deepEqual(usersFromEnv(ok).map(u=>u.username),['soft','hard','admin']);
+ assert.deepEqual(usersFromEnv({}).map(u=>u.username),[]);
+ assert.deepEqual(usersFromEnv({...ok,HARD_HASH:'short'}).map(u=>u.username),['soft','admin'],'a bad hash drops only that account');
+ assert.deepEqual(usersFromEnv({...ok,ADMIN_SALT:''}).map(u=>u.username),['soft','hard']);
+ assert.equal(usersFromEnv({...ok,SOFT_SALT:' '+'A'.repeat(32)+' '})[0].salt,'a'.repeat(32),'trimmed and lower-cased');
+ const src=readFileSync(join(root,'src/models/users.model.jsx'),'utf8');
+ assert.doesNotMatch(src,/[0-9a-f]{32}/,'no salt or hash in the model');
+ assert.match(readFileSync(join(root,'.gitignore'),'utf8'),/^\.env$/m,'.env is git-ignored');
+ assert.match(readFileSync(join(root,'.env.example'),'utf8'),/^ADMIN_HASH=$/m,'the example has empty values only');
 });

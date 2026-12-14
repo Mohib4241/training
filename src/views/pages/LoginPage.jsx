@@ -1,4 +1,4 @@
-// The sign-in page. The three accounts are hard-coded in the users model; nobody registers here.
+// The sign-in page. The three accounts live in the users model (their hashes are settings); nobody registers here.
 import {useRef,useState} from 'react';
 import {signIn} from '../../controllers/auth.controller.jsx';
 

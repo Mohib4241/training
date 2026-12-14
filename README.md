@@ -10,7 +10,7 @@ Everything is drawn in code. The site ships no photos and uses no camera or micr
 
 ## Sign-in and access control
 
-Three accounts are hard-coded in `src/models/users.model.jsx`:
+Three accounts (`src/models/users.model.jsx`); their salts and hashes are settings, not code (see "Accounts" below):
 
 | Username | Role | Opens |
 |---|---|---|
@@ -18,13 +18,13 @@ Three accounts are hard-coded in `src/models/users.model.jsx`:
 | `hard` | Hard Services | Hard Services only |
 | `admin` | Both | Soft and Hard Services |
 
-The owner of the demo has the passwords. Only salted PBKDF2-SHA256 hashes (210000 rounds, a random salt per user) are in the source; the plaintext is never stored. To make a hash for a new password:
+The owner of the demo has the passwords. Only salted PBKDF2-SHA256 hashes (210000 rounds, a random salt per user) are used, and they come from environment settings; the plaintext is never stored. To make a pair for a new password:
 
 ```sh
-node scripts/hash-password.mjs 'the-new-password'
+npm run hash-password -- soft 'the-new-password'
 ```
 
-and paste the printed salt and hash into the users model. A session lives in `sessionStorage` (the tab), holds only the username, and ends when the tab closes or on Sign out.
+and set the two printed lines (see "Accounts" below). A session lives in `sessionStorage` (the tab), holds only the username, and ends when the tab closes or on Sign out.
 
 **Be clear about what this is:** a demo gate, not security. The hashes ship in the public JavaScript, so anyone can read them and guess passwords offline, or edit the code in their own browser. The kept session is only the username in `sessionStorage`, so anyone can set it to `admin` in the developer tools and skip the password. There is no limit on sign-in attempts either. Real protection needs a backend that checks the password and decides what each person may be sent.
 
@@ -45,7 +45,7 @@ npm run serve     # serves dist/ at http://127.0.0.1:5173
 | `npm run build` | Builds the app into `dist/`: `index.html` at the root, hashed files under `static/`, each also saved as `.br` and `.gz`. |
 | `npm run serve` | Serves `dist/` with the same security headers as production. Set `PORT` to change the port. |
 | `npm run dev` | A quicker build (lighter compression), then serves it. |
-| `npm run hash-password -- 'pw'` | Prints a salt and hash for a new password. |
+| `npm run hash-password -- soft 'pw'` | Prints a salt and hash for a new password. |
 | `npm test` | Runs every test in `tests/`. |
 | `npm run check` | Syntax-checks the build script, the server and the source files. |
 
@@ -86,12 +86,16 @@ docs/                           ARCHITECTURE.md, DEVELOPMENT_GUIDELINES.md
 
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (layers, route, auth and access flow, decisions) and [docs/DEVELOPMENT_GUIDELINES.md](docs/DEVELOPMENT_GUIDELINES.md) (the rules).
 
-## Add a user
+## Accounts: salts and hashes are settings
 
-1. `npm run hash-password -- 'the-new-password'` prints `{salt, iterations, hash}`.
-2. Add `{username, role, salt, iterations, hash}` to `USERS` in `src/models/users.model.jsx`.
-3. A new role also needs an entry in `SECTIONS_OF` and `ROLES` in `src/models/access.model.jsx`.
-4. Add a test in `tests/users.test.mjs` and run `npm test`.
+The repository holds no password, salt or hash. Each account (`soft`, `hard`, `admin`) needs two settings, `<NAME>_SALT` and `<NAME>_HASH` (six in all, see `.env.example`). `build.mjs` reads them from the environment (or a local, git-ignored `.env`) and puts them in the bundle, so set them before every build. If one is missing, that account cannot sign in; if all are missing, the sign-in page says the accounts are not set up.
+
+1. Make a pair: `npm run hash-password -- soft 'the-password'` prints `SOFT_SALT=...` and `SOFT_HASH=...`.
+2. Locally: paste the lines into `.env`. On Render: add them under Environment, then redeploy (a static site bakes them in at build time).
+3. A new role also needs an entry in `ACCOUNTS` in `src/models/users.model.jsx`, and in `SECTIONS_OF` and `ROLES` in `src/models/access.model.jsx`.
+4. Run `npm test`. The tests make their own salts from the demo passwords; they never read `.env`.
+
+The built files still contain the hashes, so this keeps them out of Git, not out of the browser.
 
 ## Add a machine
 
