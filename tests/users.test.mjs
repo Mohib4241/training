@@ -73,7 +73,7 @@ test('no Supabase, backend or network sign-in is left: the sign-in code makes no
   assert.doesNotMatch(body,/supabase|role_access|sb_publishable/i,name);
   if(/(users|password|token)\.model|auth\.controller|session\.service/.test(name))assert.doesNotMatch(body,/\bfetch\(|XMLHttpRequest|WebSocket/,`${name} makes no request`);
   if(/(users|password|token)\.model|auth\.controller/.test(name))assert.doesNotMatch(body,/localStorage|sessionStorage/,`${name} does not touch storage (only the session service keeps the refresh token)`);
-  if(/session\.service/.test(name))assert.doesNotMatch(body,/sessionStorage|setItem\([^)]*access/,'the access token stays in memory');
+  if(/session\.service/.test(name))assert.doesNotMatch(body,/setItem\([^)]*access/i,'the access token stays in memory');
  }
 });
 

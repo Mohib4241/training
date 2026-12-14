@@ -6,7 +6,7 @@ import {readFileSync,mkdirSync,rmSync} from 'node:fs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {join} from 'node:path';
 import {build} from 'esbuild';
-import {getSession,setSession,readRefresh,keepRefresh,getAccess} from '../src/services/session.service.jsx';
+import {getSession,setSession,readRefresh,keepRefresh,getAccess,onKeptChange} from '../src/services/session.service.jsx';
 import {signIn,signOut,startSession,refreshAccess,setClock,WRONG} from '../src/controllers/auth.controller.jsx';
 import {SESSION_KEY,ACCESS_SECONDS,REFRESH_SECONDS,signToken,verifyToken,issueAccess,issueRefresh,newSessionKey,sessionKeyFromEnv} from '../src/models/token.model.jsx';
 
@@ -123,4 +123,22 @@ test('the app root is gated: nobody sees a page before signing in, and each page
  assert.match(app,/session\.status==='in'/);assert.match(app,/session\.status==='out'\?<LoginPage\/>:LOADING/,'loading shows no page');
  assert.match(app,/canOpen\(access,route\)/);assert.match(app,/NoAccessPage/);
  assert.doesNotMatch(app,/admin|robots|get-app/i);
+});
+
+test('a blocked localStorage falls back to the tab, so a reload still keeps the session; sign-out clears both; other tabs are followed',async()=>{
+ const blocked={getItem(){throw new Error('blocked');},setItem(){throw new Error('blocked');},removeItem(){throw new Error('blocked');}},tab=fakeStore();
+ keepRefresh('t1',blocked,tab);assert.equal(readRefresh(blocked,tab),'t1');
+ keepRefresh('',blocked,tab);assert.equal(readRefresh(blocked,tab),'');assert.equal(tab.kept.size,0);
+ const both=fakeStore(),other=fakeStore();keepRefresh('t2',both,other);assert.equal(both.kept.size,1);assert.equal(other.kept.size,0,'the tab store is used only when the device store refused');
+ keepRefresh('',both,other);assert.equal(both.kept.size+other.kept.size,0);
+ const seen=[],handlers=new Map(),win={addEventListener:(n,f)=>handlers.set(n,f),removeEventListener:n=>handlers.delete(n)};
+ const stop=onKeptChange(()=>seen.push('x'),win);handlers.get('storage')({key:'ta-refresh'});handlers.get('storage')({key:'other'});handlers.get('storage')({key:null});assert.equal(seen.length,2);stop();assert.equal(handlers.size,0);
+});
+
+test('a session that is already signed in keeps its refresh token when the browser cannot check it (no WebCrypto); a bad token is still removed',async()=>{
+ reset();await signIn('soft','soft-Demo#2026');const kept=readRefresh();setSession(null);
+ const real=Object.getOwnPropertyDescriptor(globalThis,'crypto');Object.defineProperty(globalThis,'crypto',{value:{},configurable:true});
+ try{assert.equal(await refreshAccess(),false);assert.equal(readRefresh(),kept,'the token is kept for a reload on a secure address');assert.equal(getSession().status,'out');}
+ finally{Object.defineProperty(globalThis,'crypto',real);}
+ assert.equal(await refreshAccess(),true,'back on a secure address it signs in');signOut();
 });
