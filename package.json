@@ -10,6 +10,7 @@
     "serve": "node server.mjs",
     "test": "node --import ./scripts/jsx-loader.mjs --test tests/*.test.mjs",
     "check": "node --check build.mjs && node --check server.mjs && node --check src/sw.js && node --input-type=module -e \"import {readdirSync,readFileSync} from 'node:fs';import {transformSync} from 'esbuild';for(const f of readdirSync('src',{recursive:true}).filter(f=>f.endsWith('.jsx')))transformSync(readFileSync('src/'+f,'utf8'),{loader:'jsx',jsx:'automatic',sourcefile:'src/'+f})\"",
+    "session-key": "node scripts/new-session-key.mjs",
     "hash-password": "node scripts/hash-password.mjs"
   },
   "engines": {

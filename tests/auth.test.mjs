@@ -1,4 +1,4 @@
-// Signing in and out: the controller checks the users model, keeps only the username in the tab, and looks the role up again on a reload.
+// Signing in and out: the controller checks the users model, then keeps the person in with a 15-minute access token (memory) and a 2-day refresh token (this device).
 import {DEMO} from './helpers/demo-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,38 +6,95 @@ import {readFileSync,mkdirSync,rmSync} from 'node:fs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {join} from 'node:path';
 import {build} from 'esbuild';
-import {getSession,setSession,readKept,keep} from '../src/services/session.service.jsx';
-import {signIn,signOut,startSession,WRONG} from '../src/controllers/auth.controller.jsx';
+import {getSession,setSession,readRefresh,keepRefresh,getAccess} from '../src/services/session.service.jsx';
+import {signIn,signOut,startSession,refreshAccess,setClock,WRONG} from '../src/controllers/auth.controller.jsx';
+import {SESSION_KEY,ACCESS_SECONDS,REFRESH_SECONDS,signToken,verifyToken,issueAccess,issueRefresh,newSessionKey,sessionKeyFromEnv} from '../src/models/token.model.jsx';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 function fakeStore(){const kept=new Map();return {kept,getItem:k=>kept.has(k)?kept.get(k):null,setItem:(k,v)=>{kept.set(k,String(v));},removeItem:k=>{kept.delete(k);}};}
-const reset=store=>{store.kept.clear();setSession(null);};
-const store=fakeStore();globalThis.sessionStorage=store;
+const store=fakeStore();globalThis.localStorage=store;
+const T0=1_800_000_000_000;let now=T0;setClock(()=>now);
+const reset=()=>{signOut();store.kept.clear();now=T0;};
 
-test('before the first look the session is loading; startSession with nothing kept signs nobody in',()=>{
- assert.equal(getSession().status,'loading');startSession();assert.deepEqual(getSession(),{status:'out',user:null,role:null});
+test('the token lifetimes are 15 minutes and 2 days',()=>{assert.equal(ACCESS_SECONDS,900);assert.equal(REFRESH_SECONDS,172800);assert.match(SESSION_KEY,/^[0-9a-f]{64}$/);});
+
+test('a token verifies only with its key, its type and before it ends; forged, edited, swapped and malformed tokens are refused',async()=>{
+ const access=await issueAccess('soft',SESSION_KEY,T0),refresh=await issueRefresh('soft',SESSION_KEY,T0);
+ assert.equal((await verifyToken(access,SESSION_KEY,'access',T0))?.sub,'soft');
+ assert.equal(await verifyToken(access,SESSION_KEY,'refresh',T0),null,'an access token is not a refresh token');
+ assert.equal(await verifyToken(refresh,SESSION_KEY,'access',T0),null,'a refresh token is not an access token');
+ assert.ok(await verifyToken(access,SESSION_KEY,'access',T0+ACCESS_SECONDS*1000-1),'valid until the last moment');
+ assert.equal(await verifyToken(access,SESSION_KEY,'access',T0+ACCESS_SECONDS*1000),null,'ended after 15 minutes');
+ assert.ok(await verifyToken(refresh,SESSION_KEY,'refresh',T0+REFRESH_SECONDS*1000-1));
+ assert.equal(await verifyToken(refresh,SESSION_KEY,'refresh',T0+REFRESH_SECONDS*1000),null,'ended after 2 days');
+ assert.equal(await verifyToken(access,newSessionKey(),'access',T0),null,'another key');
+ const [h,p,sig]=access.split('.'),claims=JSON.parse(Buffer.from(p,'base64url'));
+ const edited=Buffer.from(JSON.stringify({...claims,sub:'admin'})).toString('base64url');
+ assert.equal(await verifyToken(`${h}.${edited}.${sig}`,SESSION_KEY,'access',T0),null,'edited claims break the signature');
+ const none=Buffer.from(JSON.stringify({alg:'none',typ:'JWT'})).toString('base64url');
+ assert.equal(await verifyToken(`${none}.${p}.`,SESSION_KEY,'access',T0),null,'alg none');
+ for(const bad of ['',null,undefined,'a.b','a.b.c.d','not a token',5,{}])assert.equal(await verifyToken(bad,SESSION_KEY,'access',T0),null,String(bad));
+ assert.equal(await verifyToken(await signToken({sub:'soft',typ:'access'},SESSION_KEY),SESSION_KEY,'access',T0),null,'a token with no end is refused');
+ assert.equal(sessionKeyFromEnv({SESSION_KEY:'short'}),'');assert.equal(sessionKeyFromEnv({}),'');assert.match(sessionKeyFromEnv({SESSION_KEY:' '+'A'.repeat(64)}),/^a{64}$/);
+});
+
+test('before the first look the session is loading; startSession with nothing kept signs nobody in',async()=>{
+ setSession(null);
+ await startSession();assert.deepEqual(getSession(),{status:'out',user:null,role:null});
 });
 
 test('a wrong password or name says the same thing, keeps nothing and leaves the session out',async()=>{
- assert.equal(WRONG,'Wrong username or password');
+ reset();assert.equal(WRONG,'Wrong username or password');
  for(const [name,password] of [['soft','nope'],['nobody','soft-Demo#2026'],['','']])await assert.rejects(signIn(name,password),{message:WRONG});
- assert.equal(store.kept.size,0);assert.equal(getSession().status,'out');
+ assert.equal(store.kept.size,0);assert.equal(getSession().status,'out');assert.equal(getAccess().token,'');
 });
 
-test('a right password signs in, keeps only the username in the tab, and the role comes from the model',async()=>{
+test('a right password signs in with an access token for 15 minutes and a refresh token for 2 days; nothing else is kept',async()=>{
  for(const [name,password,role] of [['soft','soft-Demo#2026','soft'],['hard','hard-Demo#2026','hard'],['admin','admin-Demo#2026','admin']]){
-  reset(store);await signIn(name,password);
+  reset();await signIn(name,password);
   assert.deepEqual(getSession(),{status:'in',user:name,role});
-  assert.deepEqual([...store.kept.values()],[name],'only the username is kept, never the password or the role');
+  assert.equal(store.kept.size,1,'only the refresh token is kept on the device');
+  const refresh=await verifyToken(readRefresh(),SESSION_KEY,'refresh',now),access=await verifyToken(getAccess().token,SESSION_KEY,'access',now);
+  assert.equal(refresh.sub,name);assert.equal(refresh.exp-refresh.iat,REFRESH_SECONDS);assert.equal(access.exp-access.iat,ACCESS_SECONDS);
+  assert.ok(![...store.kept.values()].join().includes(password),'no password kept');assert.ok(!('role' in access)&&!('role' in refresh),'no role in a token: it is looked up again');
  }
- signOut();assert.deepEqual(getSession(),{status:'out',user:null,role:null});assert.equal(store.kept.size,0);
+ signOut();assert.deepEqual(getSession(),{status:'out',user:null,role:null});assert.equal(store.kept.size,0);assert.equal(getAccess().token,'');
 });
 
-test('a reload picks the session up again; a tampered or unknown kept name is dropped, so a role cannot be edited in',async()=>{
- reset(store);await signIn('hard','hard-Demo#2026');setSession(null);startSession();assert.deepEqual(getSession(),{status:'in',user:'hard',role:'hard'});
- for(const kept of ['root','admin2','{"role":"admin"}','__proto__','']){reset(store);keep(kept,store);startSession();assert.equal(getSession().status,'out',JSON.stringify(kept));assert.equal(getSession().role,null);assert.equal(store.kept.size,0,'the bad value is cleared');}
+test('a reload signs in again from the refresh token; the new refresh token ends at the same moment, so the 2 days never slide',async()=>{
+ reset();await signIn('hard','hard-Demo#2026');
+ const first=await verifyToken(readRefresh(),SESSION_KEY,'refresh',now);
+ setSession(null);now=T0+10*60*1000;await startSession();
+ assert.deepEqual(getSession(),{status:'in',user:'hard',role:'hard'});
+ const second=await verifyToken(readRefresh(),SESSION_KEY,'refresh',now);
+ assert.equal(second.exp,first.exp,'same end');assert.notEqual(second.jti,first.jti,'a new token each time');
+ assert.equal((await verifyToken(getAccess().token,SESSION_KEY,'access',now)).exp,Math.floor(now/1000)+ACCESS_SECONDS,'a new 15 minutes');
+ signOut();
+});
+
+test('refreshAccess renews a session whose access token ended, and signs out when the refresh token has ended too',async()=>{
+ reset();await signIn('soft','soft-Demo#2026');
+ now=T0+16*60*1000;assert.ok(getAccess().exp<=now,'the first access token has ended');
+ assert.equal(await refreshAccess(),true);assert.ok(getAccess().exp>now);assert.equal(getSession().status,'in');
+ now=T0+REFRESH_SECONDS*1000+1000;assert.equal(await refreshAccess(),false);
+ assert.deepEqual(getSession(),{status:'out',user:null,role:null});assert.equal(store.kept.size,0,'the ended refresh token is removed');
+});
+
+test('a forged, edited, expired or unknown kept token signs nobody in, so neither a name nor a role can be edited in',async()=>{
+ reset();
+ const bad=[
+  'admin','root','{"role":"admin"}','__proto__','',
+  await issueRefresh('admin',newSessionKey(),now),               // signed with another key
+  await issueAccess('admin',SESSION_KEY,now),                    // right key, wrong type
+  await issueRefresh('nobody',SESSION_KEY,now),                  // unknown user
+  await issueRefresh('soft',SESSION_KEY,T0-REFRESH_SECONDS*1000-5000) // already ended
+ ];
+ for(const kept of bad){store.kept.clear();setSession(null);keepRefresh(kept,store);await startSession();assert.equal(getSession().status,'out',String(kept).slice(0,30));assert.equal(getSession().role,null);assert.equal(store.kept.size,0,'a bad token is removed');}
+ const [h,p,sig]=(await issueRefresh('soft',SESSION_KEY,now)).split('.'),claims=JSON.parse(Buffer.from(p,'base64url'));
+ store.kept.clear();keepRefresh(`${h}.${Buffer.from(JSON.stringify({...claims,sub:'admin'})).toString('base64url')}.${sig}`,store);await startSession();
+ assert.equal(getSession().status,'out','a signed token with its user changed is refused');
  const blocked={getItem(){throw new Error('blocked');},setItem(){throw new Error('blocked');},removeItem(){throw new Error('blocked');}};
- assert.equal(readKept(blocked),'');assert.doesNotThrow(()=>keep('soft',blocked));
+ assert.equal(readRefresh(blocked),'');assert.doesNotThrow(()=>keepRefresh('x',blocked));
 });
 
 test('the sign-in page: a username and a password, an error line, and no role hint or plaintext',async()=>{

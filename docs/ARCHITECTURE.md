@@ -11,7 +11,7 @@ Training Academy is a single-page React 19 app with Three.js 3D machines, built 
 | Model | `src/models/` | Data and rules. Pure: no React, no DOM. This is where routes, the catalogue, access, users, password hashing and lesson content live, so every rule can be tested without a browser. |
 | View | `src/views/` | What is drawn: `layout/` (shell, sidebar), `pages/` (Login, Home, Catalogue, NoAccess), `screens/` and `equipment/` (the 3D machine screens), `sim3d/` (maintenance practice stage and demonstration hands), `look/` (the shared 3D look and the `--lv-*` tokens), `styles/`. A view decides nothing about who may see it. |
 | Controller | `src/controllers/` | Hooks and glue that join models to views: `router.controller` (hash to route), `auth.controller` (sign in, sign out, restore), `access.controller` (the role's access object), `shell.controller`, `install.controller`, `guidance`, `intent.controller`, `screen.controller`. |
-| Service | `src/services/` | Things that touch the browser: `session.service` (sessionStorage), `pwa.service` (service worker, install prompt), `screens.service` (lazy equipment screens), `guide-audio`. |
+| Service | `src/services/` | Things that touch the browser: `session.service` (the refresh token in `localStorage`, the access token in memory), `pwa.service` (service worker, install prompt), `screens.service` (lazy equipment screens), `guide-audio`. |
 
 `src/App.jsx` is the composition root and `src/main.jsx` the entry point.
 
@@ -24,10 +24,10 @@ Training Academy is a single-page React 19 app with Three.js 3D machines, built 
 
 ## 4. Auth flow
 
-1. `App` calls `useSession()`. While `status` is `loading`, a loading line shows; at start-up `startSession` looks for a kept username in `sessionStorage`.
+1. `App` calls `useSession()`. While `status` is `loading`, a loading line shows; at start-up `startSession` looks for a kept refresh token in `localStorage`, verifies it (signature, type, end time, known user) and trades it for a new 15-minute access token.
 2. A kept username is looked up again with `roleOf` in `users.model`. The stored value is never a role, so editing storage cannot grant one.
 3. Without a session the only page is `LoginPage` (`status: 'out'`).
-4. `signIn(username, password)` hashes the password with PBKDF2-SHA256 (210000 rounds, the user's salt) through WebCrypto, compares it in constant time with the stored hash, and on success calls `setSession` and keeps the username in `sessionStorage`. An unknown username still costs one hash, so timing does not reveal which names exist. Failure always says "Wrong username or password".
+4. `signIn(username, password)` hashes the password with PBKDF2-SHA256 (210000 rounds, the user's salt) through WebCrypto, compares it in constant time with the stored hash, and on success issues an access token (15 minutes, memory) and a refresh token (2 days from now, `localStorage`), calls `setSession` and schedules the next renewal about 30 seconds before the access token ends. A renewal replaces the refresh token with one that ends at the same moment, so the 2 days never slide; a failed renewal signs out. An unknown username still costs one hash, so timing does not reveal which names exist. Failure always says "Wrong username or password".
 5. Sign out clears the session and storage. Closing the tab ends it too.
 
 ## 5. Access flow

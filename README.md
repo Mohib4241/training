@@ -24,9 +24,16 @@ The owner of the demo has the passwords. Only salted PBKDF2-SHA256 hashes (21000
 npm run hash-password -- soft 'the-new-password'
 ```
 
-and set the two printed lines (see "Accounts" below). A session lives in `sessionStorage` (the tab), holds only the username, and ends when the tab closes or on Sign out.
+and set the two printed lines (see "Accounts" below). After a correct password the app issues two signed tokens (HS256, `src/models/token.model.jsx`):
 
-**Be clear about what this is:** a demo gate, not security. The hashes ship in the public JavaScript, so anyone can read them and guess passwords offline, or edit the code in their own browser. The kept session is only the username in `sessionStorage`, so anyone can set it to `admin` in the developer tools and skip the password. There is no limit on sign-in attempts either. Real protection needs a backend that checks the password and decides what each person may be sent.
+| Token | Lasts | Kept in | Use |
+|---|---|---|---|
+| Access | 15 minutes | memory only | proves the session; renewed about 30 seconds before it ends, and when a sleeping tab wakes up |
+| Refresh | 2 days from the sign-in (a replacement keeps the same end, so it never slides) | `localStorage` | trades for a new access token after a reload; refused if forged, expired or for an unknown user |
+
+Neither token holds a role: the role is looked up again from the username. Sign out removes both. The signing key is the `SESSION_KEY` setting (`npm run session-key` makes one). The key is baked into the public bundle like the hashes, so this proves the flow, not security: anyone who reads the bundle can sign a token. A server that keeps the key would make the same tokens safe.
+
+**Be clear about what this is:** a demo gate, not security. The hashes ship in the public JavaScript, so anyone can read them and guess passwords offline, or edit the code in their own browser. The kept session is a signed refresh token, but its key is in the bundle, so anyone who reads the bundle can sign one for `admin` and skip the password. There is no limit on sign-in attempts either. Real protection needs a backend that checks the password and decides what each person may be sent.
 
 Access follows `src/models/access.model.jsx`: `makeAccess(role).can(item)`, `canOpen(access, route)`, `visibleTree` and `visibleTracks`. Every route, sidebar link and home link is checked against it. A role that opens an address it may not see gets the "not part of your role" page; an unknown role sees nothing.
 
@@ -88,7 +95,7 @@ More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (layers, route, auth and acce
 
 ## Accounts: salts and hashes are settings
 
-The repository holds no password, salt or hash. Each account (`soft`, `hard`, `admin`) needs two settings, `<NAME>_SALT` and `<NAME>_HASH` (six in all, see `.env.example`). `build.mjs` reads them from the environment (or a local, git-ignored `.env`) and puts them in the bundle, so set them before every build. If one is missing, that account cannot sign in; if all are missing, the sign-in page says the accounts are not set up.
+The repository holds no password, salt or hash. Each account (`soft`, `hard`, `admin`) needs two settings, `<NAME>_SALT` and `<NAME>_HASH`, and the app needs one `SESSION_KEY` (seven in all, see `.env.example`). `build.mjs` reads them from the environment (or a local, git-ignored `.env`) and puts them in the bundle, so set them before every build. If one is missing, that account cannot sign in; if all are missing, the sign-in page says the accounts are not set up.
 
 1. Make a pair: `npm run hash-password -- soft 'the-password'` prints `SOFT_SALT=...` and `SOFT_HASH=...`.
 2. Locally: paste the lines into `.env`. On Render: add them under Environment, then redeploy (a static site bakes them in at build time).

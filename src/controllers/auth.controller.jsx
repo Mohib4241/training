@@ -1,23 +1,52 @@
-// Controller: signing in and out against the users model (salts and hashes come from settings). No network: a demo gate, not real security.
+// Controller: signing in and out against the users model, and keeping the session alive with an access token (15 minutes) and a refresh token (2 days).
+// No network: a demo gate, not real security (see token.model.jsx and the README).
 import {useSyncExternalStore} from 'react';
-import {getSession,setSession,subscribeSession,readKept,keep} from '../services/session.service.jsx';
+import {getSession,setSession,subscribeSession,readRefresh,keepRefresh,getAccess,setAccess} from '../services/session.service.jsx';
 import {verifyLogin,roleOf,signInReady} from '../models/users.model.jsx';
+import {SESSION_KEY,issueAccess,issueRefresh,verifyToken} from '../models/token.model.jsx';
 
 export const WRONG='Wrong username or password';
+/** The new access token is asked for this long before the old one ends. */
+export const REFRESH_AHEAD_MS=30*1000;
 /** {status:'loading'|'out'|'in', user, role}; it changes when the person signs in or out. */
 export const useSession=()=>useSyncExternalStore(subscribeSession,getSession,getSession);
-/** Run once when the app starts: picks up the username kept in this tab and looks its role up again. */
-export function startSession(){
- const user=readKept(),role=user?roleOf(user):null;
- setSession(role?{user,role}:null);
- if(user&&!role)keep('');
+
+let timer=null,watching=false;
+const clock={now:()=>Date.now()};
+export const setClock=now=>{clock.now=now;};
+const stopTimer=()=>{if(timer){clearTimeout(timer);timer=null;}};
+function schedule(){
+ stopTimer();
+ const wait=Math.max(1000,getAccess().exp-clock.now()-REFRESH_AHEAD_MS);
+ timer=setTimeout(()=>{refreshAccess();},wait);timer.unref?.();
+}
+const begin=async(user,role,refreshExp)=>{
+ const now=clock.now(),access=await issueAccess(user,SESSION_KEY,now),claims=await verifyToken(access,SESSION_KEY,'access',now);
+ setAccess(access,claims.exp);
+ keepRefresh(await issueRefresh(user,SESSION_KEY,now,refreshExp));
+ setSession({user,role});schedule();
+};
+/**
+ * Trades the kept refresh token for a new access token (and a new refresh token that ends at the same moment, so 2 days from sign-in is final).
+ * Signs out when the refresh token is missing, forged, expired or names an unknown user. Returns true when the session goes on.
+ */
+export async function refreshAccess(){
+ const claims=SESSION_KEY?await verifyToken(readRefresh(),SESSION_KEY,'refresh',clock.now()):null,role=claims?roleOf(claims.sub):null;
+ if(!claims||!role){signOut();return false;}
+ await begin(claims.sub,role,claims.exp);return true;
+}
+/** Run once when the app starts: a kept refresh token signs the person back in, or the sign-in page shows. Also renews a session that slept past its 15 minutes. */
+export async function startSession(){
+ if(!watching&&typeof document!=='undefined'){watching=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&getSession().status==='in'&&getAccess().exp<=clock.now())refreshAccess();});}
+ if(!readRefresh()){setSession(null);return;}
+ await refreshAccess();
 }
 /** Throws an Error whose message can be shown to the person. */
 export async function signIn(username,password){
- if(!signInReady)throw new Error('Sign-in is not set up yet: the account settings are missing');
+ if(!signInReady||!SESSION_KEY)throw new Error('Sign-in is not set up yet: the account settings are missing');
  // WebCrypto exists only on https or localhost; say so instead of a raw error
  const found=await verifyLogin(username,password).catch(()=>{throw new Error('Sign-in needs a secure (https) connection');});
  if(!found)throw new Error(WRONG);
- keep(found.username);setSession({user:found.username,role:found.role});
+ await begin(found.username,found.role);
 }
-export function signOut(){keep('');setSession(null);}
+export function signOut(){stopTimer();keepRefresh('');setSession(null);}

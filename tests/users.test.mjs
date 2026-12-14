@@ -71,7 +71,9 @@ test('no Supabase, backend or network sign-in is left: the sign-in code makes no
  for(const file of files(join(root,'src')).filter(f=>/\.(jsx|js)$/.test(f))){
   const body=readFileSync(file,'utf8'),name=relative(root,file);
   assert.doesNotMatch(body,/supabase|role_access|sb_publishable/i,name);
-  if(/(users|password)\.model|auth\.controller|session\.service/.test(name))assert.doesNotMatch(body,/\bfetch\(|XMLHttpRequest|WebSocket|localStorage/,`${name} makes no request and keeps nothing across sessions`);
+  if(/(users|password|token)\.model|auth\.controller|session\.service/.test(name))assert.doesNotMatch(body,/\bfetch\(|XMLHttpRequest|WebSocket/,`${name} makes no request`);
+  if(/(users|password|token)\.model|auth\.controller/.test(name))assert.doesNotMatch(body,/localStorage|sessionStorage/,`${name} does not touch storage (only the session service keeps the refresh token)`);
+  if(/session\.service/.test(name))assert.doesNotMatch(body,/sessionStorage|setItem\([^)]*access/,'the access token stays in memory');
  }
 });
 

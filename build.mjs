@@ -7,8 +7,8 @@ import {fileURLToPath} from 'node:url';
 import {join,extname,relative,sep} from 'node:path';
 // the account salts and hashes are settings (see .env.example); a local .env is read when present, a host's own settings win
 try{process.loadEnvFile?.(new URL('./.env',import.meta.url));}catch{}
-const USERS_ENV=Object.fromEntries(['SOFT','HARD','ADMIN'].flatMap(k=>['SALT','HASH'].map(f=>[`${k}_${f}`,process.env[`${k}_${f}`]||''])));
-if(Object.values(USERS_ENV).some(v=>!v))console.warn('Warning: SOFT/HARD/ADMIN _SALT and _HASH settings are missing, so the accounts without them cannot sign in (see .env.example).');
+const USERS_ENV=Object.fromEntries(['SOFT','HARD','ADMIN'].flatMap(k=>['SALT','HASH'].map(f=>[`${k}_${f}`,process.env[`${k}_${f}`]||''])).concat([['SESSION_KEY',process.env.SESSION_KEY||'']]));
+if(Object.values(USERS_ENV).some(v=>!v))console.warn('Warning: SOFT/HARD/ADMIN _SALT and _HASH settings or SESSION_KEY are missing, so the accounts without them cannot sign in (see .env.example).');
 const root=fileURLToPath(new URL('./',import.meta.url)),src=join(root,'src'),dist=join(root,'dist'),out=join(dist,'static');
 const hash=buffer=>createHash('sha256').update(buffer).digest('hex').slice(0,10);
 const url=file=>'/'+relative(dist,file).split(sep).join('/');
