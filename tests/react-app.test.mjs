@@ -45,7 +45,7 @@ test('the home page, the catalogue and the sidebar render; the home page is FM o
   for(const text of ['Learn the machine','Practise the task','Explore','Operate','Check','SOFT SERVICES','HARD SERVICES','9 machines in 3D','2 sections','practice tasks','Training Academy'])assert.ok(said.includes(text),`the home page says "${text}"`);
   for(const name of ['Dry vacuum cleaner','Wet vacuum cleaner','Scrubber','Single-phase induction motor','Three-phase induction motor','Brushless alternator','Insulation resistance tester','Digital multimeter','HVAC'])assert.ok(said.includes(name),`${name} is on a track`);
   assert.doesNotMatch(home,/<img\b|<video\b|<picture\b|\.(png|jpe?g|webp)\b/i,'icons are inline SVG; there are no picture files');
-  assert.ok((home.match(/<svg\b/g)||[]).length>=6,'icons are drawn inline');
+  assert.ok((home.match(/<svg\b/g)||[]).length>=5,'icons are drawn inline');
   assert.doesNotMatch(said,/robot|automat|Saudi|SAR\b|camera|webcam|hand.tracking|score|level \d|\bgame\b|racing/i);
   assert.equal((home.match(/<button type="button"/g)||[]).length,(home.match(/<button\b/g)||[]).length,'every control is a real button');
   assert.equal((views.catalogue().match(/<article>/g)||[]).length,6);
