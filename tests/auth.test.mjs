@@ -54,7 +54,7 @@ test('the sign-in page: a username and a password, an error line, and no role hi
   assert.doesNotMatch(html,/role="alert"/,'no error before a try');
   assert.doesNotMatch(html,/Demo|soft-|hard-|admin|Soft Services|Hard Services|role|Robot|Saudi/i,'no account, role or password hint on the page');
   assert.doesNotMatch(html,/<img\b|<video\b|<picture\b|<svg\b|\sstyle="|<canvas/i);
-  assert.ok(html.indexOf('<form')<html.indexOf('lv-brand'),'the form comes first for keyboard and screen reader order');
+  assert.doesNotMatch(html,/lv-brand|lv-skyline|<aside|Better buildings|lv-lead/,'the page is the sign-in form and nothing else');assert.equal(count('<p'),1,'one name line above the title; no other text before the error');
   const src=readFileSync(join(root,'src/views/pages/LoginPage.jsx'),'utf8');
   assert.match(src,/\{error&&<p className="lv-error" role="alert">\{error\}<\/p>\}/,'a failed sign-in is announced');
   assert.match(src,/problem\.message/,'the error text comes from the controller');

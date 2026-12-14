@@ -13,12 +13,11 @@ export default function LoginPage(){
   try{await signIn(String(form.get('username')),String(form.get('password')));}
   catch(problem){setError(problem.message);setBusy(false);}
  };
- // the form comes first in the page for keyboard and screen readers; the brand panel is placed on the left by the grid in login.css
+ // nothing but the form: the page shows the sign-in box and nothing else
  return <main className="lv-login">
   <form onSubmit={submit} aria-labelledby="login-title">
-   <span className="eyebrow">Training portal</span>
+   <p className="lv-name">Training Academy</p>
    <h1 id="login-title">Sign in</h1>
-   <p className="lv-lead">Sign in with your username and password.</p>
    <label htmlFor="login-username">Username</label>
    <input id="login-username" name="username" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Your username" required/>
    <label htmlFor="login-password">Password</label>
@@ -28,17 +27,6 @@ export default function LoginPage(){
    </div>
    {error&&<p className="lv-error" role="alert">{error}</p>}
    <button type="submit" disabled={busy}>{busy?'Signing in…':'Sign in'}</button>
-   <p>Use the username and password you were given.</p>
   </form>
-  <aside className="lv-brand">
-   <p className="lv-brand-name">Training Academy<small>Facilities management</small></p>
-   <div className="lv-brand-copy">
-    <span className="lv-rule"/>
-    <p className="lv-headline">Better buildings start with better trained teams.</p>
-    <p className="lv-sub">Learn each machine in 3D, practise its maintenance step by step, and work through the checklists.</p>
-   </div>
-   <div className="lv-skyline" aria-hidden="true"><i/><i/><i/><i/><i/><i/></div>
-   <p className="lv-fine">© Training Academy</p>
-  </aside>
  </main>;
 }

@@ -1,16 +1,13 @@
-/* The sign-in page, corporate look (design-concepts/corporate.html): the deep green brand panel with a pure-CSS skyline on the left, the form on white on the right.
-   The form is first in the page for keyboard and screen readers; the grid areas put the brand panel on the left. No pictures, no script, no inline style.
+/* The sign-in page: one white card on the deep brand green, and nothing else (no brand panel, no pictures, no script, no inline style).
    Contrast (WCAG AA): ink #0f1b2d on white 17.3, muted #556579 on white 5.96, green #0a7d5a on white 5.13, white on green 5.13, field edge #6b7c92 on white 4.27 (needs 3),
-   brand text #c4d0e0 on the deep green #0b3d2e (see brand-theme test), gold #c8a24a on it (a rule and a mark only, never text on white). */
+   the card is white, so no text sits on the green. */
 .lv-login{--lv-login-navy:#0b3d2e;--lv-login-navy-2:#115240;--lv-login-green:#0a7d5a;--lv-login-green-d:#066248;--lv-login-gold:#c8a24a;
- --lv-login-ink:#0f1b2d;--lv-login-muted:#556579;--lv-login-edge:#6b7c92;--lv-login-brand-ink:#c4d0e0;--lv-login-err:#b42318;
- box-sizing:border-box;max-width:none;margin:0;min-height:100vh;min-height:100dvh;overflow-x:clip;background:#fff;color:var(--lv-login-ink);
- display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"brand form"}
-.lv-login form{grid-area:form;display:grid;grid-template-columns:minmax(0,400px);justify-content:center;align-content:center;gap:6px;padding:56px 48px;background:#fff}
-.lv-login .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--lv-login-green)}
-.lv-login h1{margin:2px 0 0;color:var(--lv-login-ink);font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
-.lv-login form p{margin:0;font-size:13.5px;color:var(--lv-login-muted)}
-.lv-login form p.lv-lead{font-size:15px;margin:0 0 22px}
+ --lv-login-ink:#0f1b2d;--lv-login-muted:#556579;--lv-login-edge:#6b7c92;--lv-login-err:#b42318;
+ box-sizing:border-box;max-width:none;margin:0;min-height:100vh;min-height:100dvh;overflow-x:clip;color:var(--lv-login-ink);
+ display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,var(--lv-login-navy) 0%,var(--lv-login-navy-2) 100%)}
+.lv-login form{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:min(100%,400px);box-sizing:border-box;padding:36px 32px 32px;background:#fff;border-top:4px solid var(--lv-login-gold);border-radius:2px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.lv-login .lv-name{margin:0 0 4px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--lv-login-green)}
+.lv-login h1{margin:0 0 14px;color:var(--lv-login-ink);font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
 .lv-login label{margin-top:10px;font-size:13px;font-weight:600;color:var(--lv-login-ink)}
 .lv-login input{width:100%;box-sizing:border-box;min-height:46px;padding:8px 14px;border:1px solid var(--lv-login-edge);border-bottom-width:2px;border-radius:2px;background:#fff;color:var(--lv-login-ink);font:inherit;font-size:15px;transition:border-color .15s,box-shadow .15s}
 .lv-login input::placeholder{color:var(--lv-login-muted);opacity:1}
@@ -25,48 +22,5 @@
 .lv-login .lv-eye,.lv-login .lv-eye:hover,.lv-login .lv-eye:disabled:hover{position:absolute;right:2px;top:2px;min-height:40px;margin:0;padding:0 14px;border:0;background:transparent;color:var(--lv-login-green);font-size:13px;font-weight:600}
 .lv-login .lv-eye:hover{color:var(--lv-login-green-d);text-decoration:underline}
 .lv-login .lv-eye:focus-visible{outline:3px solid var(--lv-login-green);outline-offset:-3px}
-.lv-login form p.lv-error{margin-top:12px;color:var(--lv-login-err);font-weight:600}
-.lv-login form button[type=submit]+p{margin-top:26px;padding-top:20px;border-top:1px solid #e3e8ef}
-
-/* the brand panel: deep green, a gold rule, a short headline and the skyline along the bottom */
-.lv-brand{grid-area:brand;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;gap:24px;padding:44px 56px;color:#fff;background:linear-gradient(160deg,var(--lv-login-navy) 0%,var(--lv-login-navy-2) 100%)}
-.lv-brand p{margin:0}
-.lv-brand>*{position:relative;z-index:1}
-.lv-brand>.lv-skyline{position:absolute;z-index:0}
-.lv-brand-name{display:flex;flex-direction:column;padding-left:46px;min-height:34px;font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
-.lv-brand-name::before{content:"";position:absolute;left:0;top:0;width:34px;height:31px;background:var(--lv-login-green);border-bottom:3px solid var(--lv-login-gold)}
-.lv-brand-name small{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:var(--lv-login-brand-ink);margin-top:3px}
-.lv-brand-copy{margin-top:7vh}
-.lv-rule{display:block;width:56px;height:4px;margin-bottom:22px;background:var(--lv-login-gold)}
-.lv-headline{max-width:15ch;margin-bottom:16px!important;font-size:clamp(32px,3.4vw,48px);font-weight:700;line-height:1.12;letter-spacing:-.02em}
-.lv-sub{max-width:42ch;font-size:17px;color:var(--lv-login-brand-ink)}
-.lv-fine{margin:auto -56px -44px!important;padding:36px 56px 44px;font-size:13px;color:var(--lv-login-brand-ink);background:linear-gradient(0deg,rgba(7,42,32,.9),rgba(7,42,32,0))}
-
-/* the skyline: six <i> towers placed with nth-child; the windows are a mask made of two repeating gradients, so there is no picture and no svg */
-.lv-skyline{inset:auto 0 0 0;height:36%;opacity:.95;pointer-events:none}
-.lv-skyline i{position:absolute;bottom:0;display:block;background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.03))}
-.lv-skyline i::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.15);
- -webkit-mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 14px),repeating-linear-gradient(180deg,#000 0 9px,transparent 9px 18px);-webkit-mask-composite:source-in;
- mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 14px),repeating-linear-gradient(180deg,#000 0 9px,transparent 9px 18px);mask-composite:intersect}
-.lv-skyline i:nth-child(1){left:3%;width:12%;height:40%}
-.lv-skyline i:nth-child(2){left:17%;width:14%;height:60%}
-.lv-skyline i:nth-child(3){left:36%;width:12%;height:100%;clip-path:polygon(0 100%,0 17%,50% 0,100% 17%,100% 100%)}
-.lv-skyline i:nth-child(3)::after{background:rgba(158,227,200,.35)}
-.lv-skyline i:nth-child(3)::before{content:"";position:absolute;left:46%;top:0;width:8%;height:9%;background:var(--lv-login-gold);z-index:1}
-.lv-skyline i:nth-child(4){left:51%;width:15%;height:48%}
-.lv-skyline i:nth-child(5){left:68%;width:13%;height:72%}
-.lv-skyline i:nth-child(6){left:83%;width:14%;height:42%}
-.lv-skyline::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.35)}
-
-/* phone and small tablet: the brand panel collapses above the form, shorter, and the page scrolls only down */
-@media(max-width:899px){
- .lv-login{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"brand" "form"}
- .lv-brand{padding:20px 20px 0;gap:12px;min-height:150px}
- .lv-brand-copy{margin-top:0}
- .lv-sub,.lv-fine{display:none}
- .lv-rule{width:40px;height:3px;margin-bottom:10px}
- .lv-headline{max-width:none;margin-bottom:56px!important;font-size:22px;line-height:1.2}
- .lv-skyline{height:42%}
- .lv-login form{padding:28px 20px 40px;align-content:start}
-}
+.lv-login form p.lv-error{margin:12px 0 0;font-size:13.5px;color:var(--lv-login-err);font-weight:600}
 @media(prefers-reduced-motion:reduce){.lv-login input,.lv-login button{transition:none}}
