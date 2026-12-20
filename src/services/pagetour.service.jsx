@@ -6,8 +6,8 @@ import {enterVisit,leaveVisit,whenPresent} from '../controllers/autoguide.jsx';
 // which tour a page has, what kind of page it counts as, and the elements the ring goes around (found when the step is reached)
 export const PAGES={
  home:{kind:'home',tour:'home',targets:{
-  hero:'.tr-hero',open:'[data-guide=home-open]',practise:'[data-guide=home-practise]',facts:'[data-guide=home-facts]',
-  flow:'[data-guide=home-flow]',goals:'[data-guide=home-goals]',sections:'[data-guide=home-sections]',menu:'#library'}},
+  hero:'.tr-hero',console:'[data-guide=home-console]',open:'[data-guide=home-open]',practise:'[data-guide=home-practise]',facts:'[data-guide=home-facts]',
+  flow:'[data-guide=home-flow]',tools:'[data-guide=home-tools]',sections:'[data-guide=home-sections]',menu:'#library'}},
  catalogue:{kind:'index',tour:'catalogue',targets:{title:'[data-guide=index-title]',cards:'[data-guide=index-cards]',open:'[data-guide=index-open]'}},
  'hard-checklist':{kind:'index',tour:'hard-checklist',targets:{title:'[data-guide=index-title]',cards:'[data-guide=index-cards]',open:'[data-guide=index-open]'}}
 };

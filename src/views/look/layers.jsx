@@ -23,12 +23,12 @@ export const isHidden=(machineId,partId)=>HIDDEN.includes(partId)&&layerOf(machi
 const VACUUM={
  shell:{label:'Shell and covers',color:'#4f7fa8',parts:'cover handle clips'},
  controls:{label:'Controls',color:'#c98a1a',parts:'switch'},
- air:{label:'Motor and air',color:'#4f46e5',parts:'motor fan inlet hose wand tool'},
+ air:{label:'Motor and air',color:'#0a8f9c',parts:'motor fan inlet hose wand tool'},
  filtration:{label:'Filtration',color:'#7a62c4',parts:'filter collector tank float'},
  power:{label:'Power and cable',color:'#d4682f',parts:'cable plug'},
  base:{label:'Base and wheels',color:'#6d7b88',parts:'base wheels'}
 };
-const PALETTE=['#4f7fa8','#c98a1a','#4f46e5','#7a62c4','#d4682f','#0f9d6e','#6d7b88','#b0517a'];
+const PALETTE=['#4f7fa8','#c98a1a','#0a8f9c','#7a62c4','#d4682f','#0f9d6e','#6d7b88','#b0517a'];
 
 // parts: the machine's content parts, without the "overview" entry. Returns the categories with counts and a part -> category lookup.
 export function categorise(machineId,parts){

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Training Academy: learn facilities equipment in 3D and practise maintenance for soft and hard services",
+  "description": "Learning Academy: learn facilities equipment in 3D and practise maintenance for soft and hard services",
   "scripts": {
     "build": "node build.mjs",
     "dev": "FAST_BUILD=1 node build.mjs && node server.mjs",

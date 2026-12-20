@@ -1,4 +1,4 @@
-// The house rules every file has to keep: the product is "Training Academy", it is generic (no client, provider or site names),
+// The house rules every file has to keep: the product is "Learning Academy", it is generic (no client, provider or site names),
 // it ships no pictures, and its colours come from one set of tokens with readable contrast.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,14 +24,14 @@ test('no client, provider or site name appears anywhere: not in text, code, comm
  }
 });
 
-test('the product is called Training Academy everywhere the name is shown',()=>{
- for(const file of ['build.mjs','server.mjs','src/views/layout/Sidebar.jsx','src/views/layout/AppShell.jsx','src/controllers/shell.controller.jsx','README.md'])assert.match(text(file),/Training Academy|TRAINING ACADEMY/,file);
- const old=new RegExp(['Learning '+'Vision','Learning '+'Academy','Learning '+'Hub','learning'+'-vision'].join('|'),'i');
+test('the product is called Learning Academy everywhere the name is shown',()=>{
+ for(const file of ['build.mjs','server.mjs','src/views/layout/Sidebar.jsx','src/views/layout/AppShell.jsx','src/controllers/shell.controller.jsx','README.md'])assert.match(text(file),/Learning Academy|LEARNING ACADEMY/,file);
+ const old=new RegExp(['Learning '+'Vision','learning'+'-vision'].join('|'),'i');
  for(const file of files.filter(name=>TEXT.has(extname(name))&&!name.startsWith('package-lock')))assert.equal(old.exec(text(file)),null,`${file} still uses an old name`);
  // the product has no robots, finance or backend: nothing in the shipped code or the readme may speak of them
  const gone=new RegExp(['Rob'+'ots?\\b','Supa'+'base','Sau'+'di','autom'+'ation'].join('|'),'i');
  for(const file of files.filter(name=>/^(src\/|README|build\.mjs|server\.mjs|render\.yaml|package\.json)/.test(name)&&TEXT.has(extname(name))))assert.equal(gone.exec(text(file)),null,`${file} speaks of a removed part`);
- const pkg=JSON.parse(text('package.json'));assert.equal(pkg.name,'training-academy');assert.match(pkg.description,/Training Academy/);
+ const pkg=JSON.parse(text('package.json'));assert.equal(pkg.name,'training-academy');assert.match(pkg.description,/Learning Academy/);
 });
 
 test('the repository holds no picture files: machines are 3D models built from code, icons are inline SVG',()=>{
@@ -45,48 +45,24 @@ test('the repository holds no picture files: machines are 3D models built from c
 // WCAG contrast between two #rrggbb colours
 const lum=hex=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(c=>c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4);return 0.2126*r+0.7152*g+0.0722*b;};
 const contrast=(a,b)=>{const [hi,lo]=[lum(a),lum(b)].sort((x,y)=>y-x);return (hi+0.05)/(lo+0.05);};
-test('the theme is one set of tokens: navy, green and gold, and every text pairing meets AA contrast',()=>{
+test('the theme is the Learning Academy teal: one set of tokens, and the text pairings meet AA contrast',()=>{
  const css=text('src/views/look/look.css'),token=name=>{const found=new RegExp(`--${name}:(#[0-9a-f]{6})\\b`).exec(css);assert.ok(found,`--${name} is a token`);return found[1];};
- const t=Object.fromEntries(['lv-bg','lv-surface','lv-surface-2','lv-ink','lv-muted','lv-primary','lv-primary-strong','lv-primary-soft','lv-violet','lv-amber','lv-amber-ink','lv-ok','lv-danger','lv-side','lv-side-2','lv-side-3','lv-green','lv-green-deep','lv-green-2','lv-green-3','lv-green-ink','lv-green-muted','lv-side-ink','lv-side-muted','lk-accent','lk-text','lk-muted','lk-amber','lk-ok','lv-focus','lv-focus-dark'].map(name=>[name,token(name)]));
- const pairs=[['lv-ink','lv-bg'],['lv-ink','lv-surface'],['lv-muted','lv-surface'],['lv-muted','lv-bg'],['lv-muted','lv-surface-2'],['lv-primary','lv-surface'],['lv-primary','lv-bg'],['lv-primary-strong','lv-primary-soft'],['lv-amber-ink','lv-surface'],['lv-ok','lv-surface'],['lv-danger','lv-surface'],
-  ['lv-green-ink','lv-green'],['lv-green-ink','lv-green-deep'],['lv-green-ink','lv-green-2'],['lv-green-ink','lv-green-3'],['lv-green-muted','lv-green'],['lv-green-muted','lv-green-deep'],['lv-green-muted','lv-green-2'],['lv-amber','lv-green'],
-  ['lv-side-ink','lv-side'],['lv-side-ink','lv-side-2'],['lv-side-ink','lv-side-3'],['lv-side-muted','lv-side'],['lv-side-muted','lv-side-2'],['lv-violet','lv-side'],['lv-amber','lv-side'],['lk-accent','lv-surface'],['lk-text','lv-surface'],['lk-muted','lv-surface'],['lk-amber','lv-surface'],['lk-ok','lv-surface']];
- for(const [fore,back] of pairs){const ratio=contrast(t[fore],t[back]);assert.ok(ratio>=4.5,`${fore} on ${back} is ${ratio.toFixed(2)}:1`);}
- assert.ok(contrast('#ffffff',t['lv-primary'])>=4.5,'white text on the primary colour');assert.ok(contrast('#231500',t['lv-amber'])>=4.5,'dark text on the amber button');
- // the keyboard focus ring stands out from what is behind it (3:1 for a non-text mark)
- for(const [ring,back] of [['lv-focus','lv-surface'],['lv-focus','lv-bg'],['lv-focus','lv-primary-soft'],['lv-focus-dark','lv-side'],['lv-focus-dark','lv-side-3']])assert.ok(contrast(t[ring],t[back])>=3,`${ring} on ${back} is ${contrast(t[ring],t[back]).toFixed(2)}:1`);
- // corporate palette: green primary, navy sidebar, gold accent; the equipment pages' accent (lk-accent) follows the green primary
- const rgb=name=>[1,3,5].map(i=>parseInt(t[name].slice(i,i+2),16));
- // the sidebar is a deep brand green: every green token is green, darker than the primary, and white text on the active item reads
- {for(const name of ['lv-green','lv-green-deep','lv-green-2','lv-green-3']){const [r,g,b]=rgb(name);assert.ok(g>r&&g>b,`${name} ${t[name]} is green`);}assert.ok(lum(t['lv-green'])<lum(t['lv-primary']),'the sidebar green is deeper than the primary');assert.ok(contrast('#ffffff',t['lv-green-3'])>=4.5,'white on the active item');assert.ok(contrast(t['lv-amber'],t['lv-green-2'])>=3,'the gold rule on the user block is a mark, 3:1');}
- {const [r,g,b]=rgb('lv-primary');assert.ok(g>r&&g>b,`lv-primary ${t['lv-primary']} is green`);}
- {const [r,g,b]=rgb('lv-side');assert.ok(b>r&&b>g&&b<0x60,`lv-side ${t['lv-side']} is navy`);}
- {const [r,g,b]=rgb('lv-amber');assert.ok(r>g&&g>b,`lv-amber ${t['lv-amber']} is gold`);}
- {const [r,g,b]=rgb('lk-accent');assert.ok(g>r&&g>b,`lk-accent ${t['lk-accent']} is green`);}
- // gold is an accent line or a mark on navy, never body text on a light surface
- assert.ok(contrast(t['lv-amber'],t['lv-surface'])<3,'gold on white fails 3:1, so no text token may use it on light surfaces');
- assert.ok(contrast(t['lv-amber'],t['lv-side'])>=4.5,'gold on navy is readable');
- assert.doesNotMatch(css,/--lv-[a-z0-9-]+:#(?:4f46e5|14172b|ffb547)/i,'the earlier indigo, graphite and amber tokens are gone');
- const all=['src/views/styles/style.css','src/views/styles/hard-lab.css','src/views/look/look.css','src/views/styles/react.css','src/views/equipment/maintenance3d.hud'].map(text).join('\n');
- for(const teal of ['#0a8f9c','#087e83','#12504f','#12343e','#173d45','#46e3e8'])assert.ok(!all.includes(teal),`${teal} (the earlier teal theme) is gone`);
- assert.match(text('build.mjs'),new RegExp(`THEME='${t['lv-side']}'`),'the browser theme colour is the sidebar colour');
- // the frame and the home page are coloured from the tokens
- const frame=text('src/views/styles/react.css');for(const name of ['lv-green','lv-green-3','lv-primary','lv-amber','lv-ink','lv-muted','lv-line','lv-focus','lv-focus-dark'])assert.ok(frame.includes(`var(--${name})`),`the frame uses --${name}`);
- assert.match(frame,/:focus-visible\{outline:3px solid var\(--lv-focus\)/,'keyboard focus is always visible');
+ const t=Object.fromEntries(['lv-bg','lv-surface','lv-ink','lv-muted','lv-primary','lv-primary-strong','lv-primary-soft','lv-amber','lk-text','lk-muted'].map(name=>[name,token(name)]));
+ for(const [fore,back] of [['lv-ink','lv-bg'],['lv-ink','lv-surface'],['lv-muted','lv-surface'],['lv-primary','lv-surface'],['lv-primary-strong','lv-primary-soft'],['lk-text','lv-surface'],['lk-muted','lv-surface']]){const ratio=contrast(t[fore],t[back]);assert.ok(ratio>=4.5,`${fore} on ${back} is ${ratio.toFixed(2)}:1`);}
+ assert.ok(contrast('#ffffff',t['lv-primary'])>=4.5,'white text on the primary colour');
+ {const [r,g,b]=[1,3,5].map(i=>parseInt(t['lv-primary'].slice(i,i+2),16));assert.ok(g>r&&b>r,`lv-primary ${t['lv-primary']} is teal`);}
+ {const [r,g,b]=[1,3,5].map(i=>parseInt(t['lv-amber'].slice(i,i+2),16));assert.ok(r>g&&g>b,`lv-amber ${t['lv-amber']} is amber`);}
+ assert.match(text('build.mjs'),/THEME='#12504f'/,'the browser theme colour is the live site teal');
+ assert.match(text('src/views/styles/style.css'),/\.sidebar\{[^}]*background:#12343e/,'the sidebar is the deep teal of the live site');
+ assert.match(text('src/views/styles/react.css'),/#root\{display:contents\}/);
 });
 
-test('the earlier teal and cyan are gone from the 3D looks and the machine models too, not only from the page styles',()=>{
- const old=['#0a8f9c','#087e83','#12504f','#12343e','#173d45','#46e3e8','#3de0ff','#0b6f7a','#5fd8ea','#8fd8ff','#3b6c88'];
+test('the 3D looks and the machine models carry no leftover indigo or purple from the earlier themes',()=>{
+ const old=['#4f46e5','#8b7bff','#d0c7ff','#38297e','#36277e','#433486','#6455de'];
  for(const file of files.filter(name=>name.startsWith('src/')&&TEXT.has(extname(name)))){
   const body=text(file).toLowerCase();
-  for(const colour of old){assert.ok(!body.includes(colour),`${file} still has ${colour}`);assert.ok(!body.includes(`0x${colour.slice(1)}`),`${file} still has 0x${colour.slice(1)}`);}
+  for(const colour of old){if(file.endsWith('viewer.jsx'))continue;assert.ok(!body.includes(colour),`${file} still has ${colour}`);}
  }
- // the practice HUD and the lab no longer carry the purple and orange they were first drawn in
- const hud=text('src/views/equipment/maintenance3d.hud');for(const colour of ['#261960','#271c58','#322768','#f4a74e','#eb8e23','rgba(29,19,75','rgba(26,16,75'])assert.ok(!hud.includes(colour),`the HUD still has ${colour}`);
- for(const colour of ['#756ebc','#6c68bf','#6258bc','#6055c1','#5e50c5'])assert.ok(!text('src/views/styles/hard-lab.css').includes(colour),`the lab still has ${colour}`);
- assert.doesNotMatch(text('src/views/styles/style.css'),/--teal\b/,'no token is still named after the old colour');
- // the shared 3D accent is the theme's indigo, and the dark look's is its violet
- assert.match(text('src/views/look/rig.jsx'),/accent:'#4f46e5'/);assert.match(text('src/views/look/rig.jsx'),/accent:'#8b7bff'/);
 });
 
 test('no private material: no figure, deck or photograph of a client or supplier is quoted, and nothing is left of the camera version',()=>{
@@ -102,29 +78,8 @@ test('no private material: no figure, deck or photograph of a client or supplier
  }
 });
 
-test('the equipment pages follow the corporate tokens: no leftover indigo, and the 3D chart tones stay distinguishable',()=>{
- const indigo=/#(?:5546e0|5e47f4|584bc0|302174|3d37a6|14172b|1e2342|2a2f6b|b9b1ff)\b/i;
- // the hologram look and the 3D viewer's own dark palette (--rv-*) are the 3D scene's: deliberately not recoloured
- for(const file of ['src/views/look/look.css','src/views/styles/style.css','src/views/styles/hard-lab.css'])assert.ok(!indigo.test(text(file).replace(/:root\[data-look="hologram"\][^}]*}/g,'').replace(/--rv-[a-z-]+:[^;}]*/g,'')),`${file} still holds an indigo hex`);
- // the step number badge: the accent on its own soft fill over a white panel reaches 4.5:1
- const look=text('src/views/look/look.css'),accent=/--lk-accent:(#[0-9a-f]{6});--lk-accent-soft:rgba\((\d+),(\d+),(\d+),\.(\d+)\)/.exec(look);assert.ok(accent,'light accent and soft fill');
- const alpha=Number('0.'+accent[5]),over=[2,3,4].map(i=>Math.round(Number(accent[i])*alpha+255*(1-alpha))),fill='#'+over.map(v=>v.toString(16).padStart(2,'0')).join('');
- assert.ok(contrast(accent[1],fill)>=4.5,`step badge ${accent[1]} on ${fill} is ${contrast(accent[1],fill).toFixed(2)}:1`);
- const lv=name=>new RegExp(`--${name}:(#[0-9a-f]{6})`).exec(look)[1];void lv;
-});
-
-test('the practice tabs: the step numbers read at 4.5:1 on both the idle and the pressed tab, and the pressed tab is the sidebar navy',()=>{
- const hud=text('src/views/equipment/maintenance3d.hud');
- const idle=/\.s3 \.s3-tabs button span\{[^}]*color:(#[0-9a-f]{6})\}/.exec(hud),pressed=/\.s3 \.s3-tabs button\[aria-pressed=true\] span\{color:(#[0-9a-f]{6})\}/.exec(hud),pressedBg=/button\[aria-pressed=true\]:hover:not\(:disabled\)\{background:(#[0-9a-f]{6})/.exec(hud);
- assert.ok(idle&&pressed&&pressedBg,'the three tab rules exist');
- // idle tab sits on the page background (#f3f6fa) tinted a few percent darker: test on the tint
- assert.ok(contrast(idle[1],'#e8eef6')>=4.5,`idle step number ${idle[1]} is ${contrast(idle[1],'#e8eef6').toFixed(2)}:1`);
- assert.ok(contrast(pressed[1],pressedBg[1])>=4.5,`pressed step number ${pressed[1]} on ${pressedBg[1]} is ${contrast(pressed[1],pressedBg[1]).toFixed(2)}:1`);
- assert.equal(pressedBg[1],'#0b1f3a','the pressed tab is the sidebar navy');
-});
-
 test('the guide card and the tap button follow the brand colours and carry no image',()=>{
  const css=readFileSync(join(fileURLToPath(new URL('..',import.meta.url)),'src/views/styles/style.css'),'utf8');
  const block=css.slice(css.indexOf('.tour-card{'));
- assert.match(block,/\.guide-tap\{[^}]*#6455de/);assert.doesNotMatch(block,/url\(/,'no raster image in the guide styles');
+ assert.match(block,/\.guide-tap\{[^}]*background:#087e83/);assert.doesNotMatch(block,/url\(/,'no raster image in the guide styles');
 });

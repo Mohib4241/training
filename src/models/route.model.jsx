@@ -40,5 +40,5 @@ export function describeRoute(current){
  if(page==='hardlab'){const m=hardModules[machine];return {title:m.name,breadcrumb:['Hard Services','Equipment',...m.path]};}
  if(page==='scrubber')return {title:'Scrubber',breadcrumb:['Soft Services','Equipment','Scrubber'],view};
  if(page==='catalogue'||page==='hard-checklist')return {title:'Hard Services',breadcrumb:['Hard Services',page==='catalogue'?'Equipment':'Maintenance Checklist']};
- return {title:'',breadcrumb:['Welcome to Training Academy']};
+ return {title:'',breadcrumb:['Welcome to Learning Academy']};
 }

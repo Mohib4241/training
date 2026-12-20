@@ -64,7 +64,7 @@ test('titles, breadcrumbs, menus and cards say only the generic names',()=>{
  for(const text of said){assert.equal(typeof text,'string');assert.doesNotMatch(text,REMOVED,text);assert.doesNotMatch(text,/undefined/,text);}
  assert.deepEqual(describeRoute(parseRoute('#dry-vacuum')).breadcrumb,['Soft Services','Equipment','Vacuum Cleaner','Dry vacuum cleaner']);
  assert.deepEqual(describeRoute(parseRoute('#scrubber')).breadcrumb,['Soft Services','Equipment','Scrubber']);
- assert.deepEqual(walk(SOFT_TREE).filter(Boolean),['Vacuum Cleaner','Dry vacuum cleaner','Wet vacuum cleaner','Wet & dry','Scrubber']);
+ assert.deepEqual(walk(SOFT_TREE).filter(Boolean),['Vacuum Cleaner','Dry','Dry vacuum cleaner','Wet','Wet vacuum cleaner','Wet & dry','Scrubber Dryers','Scrubber']);
  assert.deepEqual(TRACKS.find(t=>t.id==='soft').items.map(i=>i.name),['Dry vacuum cleaner','Wet vacuum cleaner','Scrubber']);
  // the line beside a name says the kind, it does not repeat the name
  for(const card of catalogueCards(false)){assert.ok(card.group.length>0,card.id);assert.ok(!card.group.split(' · ').includes(card.name),`${card.id}: "${card.group}" repeats "${card.name}"`);}

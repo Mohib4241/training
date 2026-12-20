@@ -36,13 +36,13 @@ function PageLink({to,label,route}){
 
 export function Sidebar({route,shell}){
  const hard=['hardlab','catalogue','hard-checklist'].includes(route.page),soft=['module','soft-checklist','scrubber'].includes(route.page);
- return <aside className="sidebar" aria-label="Main navigation" inert={shell.narrow&&!shell.open}>
-  <a href="#home" className="brand" aria-label="Training Academy home"><span className="brand-full">TRAINING ACADEMY</span><span className="brand-mark" aria-hidden="true">E</span></a>
-  <div className="nav-caption">LEARN · PRACTISE · MAINTAIN</div>
+ return <aside className="sidebar" aria-label="Learning hub navigation" inert={shell.narrow&&!shell.open}>
+  <a href="#home" className="brand" aria-label="Learning Academy home"><span className="brand-full">LEARNING ACADEMY</span><span className="brand-mark" aria-hidden="true">LA</span></a>
+  <div className="nav-caption">LEARNING LIBRARY</div>
   <nav id="library">
-   <Department id="soft-nav" icon="soft" title="Soft Services" route={route} openHere={soft} shell={shell}><details open><summary>Equipment</summary><Tree nodes={SOFT_TREE} route={route}/></details></Department>
+   <Department id="soft-nav" icon="soft" title="Soft Services" route={route} startsOpen openHere={soft} shell={shell}><details open><summary>Equipment</summary><Tree nodes={SOFT_TREE} route={route}/></details></Department>
    <Department id="hard-nav" icon="hard" title="Hard Services" route={route} openHere={hard} shell={shell}><details open><summary>Equipment</summary><Tree nodes={HARD_TREE} route={route}/></details><PageLink to={{page:'catalogue'}} label="All equipment" route={route}/><PageLink to={{page:'hard-checklist'}} label="Maintenance checklists" route={route}/></Department>
   </nav>
-  <div className="sidebar-bottom"><button type="button" id="collapse" aria-expanded={!shell.collapsed} aria-label={shell.collapsed?'Expand navigation':'Collapse navigation'} onClick={shell.toggleCollapsed}>⇤ <span>Collapse sidebar</span></button></div>
+  <div className="sidebar-bottom"><p><span className="live-dot"/> Explore. Understand. Apply.</p><button type="button" id="collapse" aria-expanded={!shell.collapsed} aria-label={shell.collapsed?'Expand navigation':'Collapse navigation'} onClick={shell.toggleCollapsed}>⇤ <span>Collapse sidebar</span></button></div>
  </aside>;
 }

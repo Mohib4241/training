@@ -6,7 +6,7 @@ export const PALETTE={
  electrical:'#b87d00',danger:'#c8283a',
  selected:'#ff6a2b',selectedGlow:'#ff8a3d',
  background:'#ebe8e3',backgroundStops:['#f5f3ef','#ebe8e3','#dcd8d2'],fog:'#ebe8e3',
- floor:'#d8d4cc',floorLine:'#c3beb4',glass:'#16222a',accent:'#4f46e5'
+ floor:'#d8d4cc',floorLine:'#c3beb4',glass:'#16222a',accent:'#0a8f9c'
 };
 export const ROLES=['body','bodyLight','bodyEdge','trim','steel','rubber','wearPart','cleanWater','dirtyWater','electrical','danger','selected','selectedGlow','background','floor','floorLine','glass'];
 export const MACHINE_TINT={

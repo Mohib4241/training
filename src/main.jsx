@@ -5,7 +5,6 @@ import {initLook} from './views/look/look.jsx';
 import {registerInstallSupport} from './services/pwa.service.jsx';
 import './views/styles/styles.css';
 import './views/styles/react.css';
-import './views/styles/home.css';
 initLook();
 registerInstallSupport();
 createRoot(document.getElementById('root')).render(<StrictMode><App/></StrictMode>);

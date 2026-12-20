@@ -8,12 +8,12 @@ export function AppShell({route,shell,breadcrumb,children}){
   <Sidebar route={route} shell={shell}/>
   <div className="app" inert={shell.narrow&&shell.open}>
    <header>
-    <button type="button" id="menu" aria-label="Open navigation" aria-expanded={shell.open} onClick={shell.toggleMenu}>☰</button>
+    <button type="button" id="menu" aria-label="Open learning navigation" aria-expanded={shell.open} onClick={shell.toggleMenu}>☰</button>
     <div className="breadcrumb">{breadcrumb.map((part,i)=><Fragment key={i}>{i>0&&<span> / </span>}{i===breadcrumb.length-1&&i>0?<strong>{part}</strong>:part}</Fragment>)}</div>
-    <span className="version">FM TRAINING</span>
+    <span className="version">EQUIPMENT LAB / 01</span>
    </header>
    <main id="main" tabIndex={-1}>{children}</main>
-   <footer className="app-footer"><span>TRAINING ACADEMY</span><span>Learn the machine. Practise the task.</span></footer>
+   <footer className="app-footer"><span>LEARNING ACADEMY</span><span>Learn the parts. Understand the system.</span></footer>
   </div>
  </>;
 }

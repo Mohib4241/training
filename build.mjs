@@ -8,7 +8,7 @@ import {join,extname,relative,sep} from 'node:path';
 const root=fileURLToPath(new URL('./',import.meta.url)),src=join(root,'src'),dist=join(root,'dist'),out=join(dist,'static');
 const hash=buffer=>createHash('sha256').update(buffer).digest('hex').slice(0,10);
 const url=file=>'/'+relative(dist,file).split(sep).join('/');
-const NAME='Training Academy',DESCRIPTION='Training Academy: learn facilities equipment in 3D and practise maintenance for soft and hard services.',THEME='#0b1f3a';
+const NAME='Learning Academy',DESCRIPTION='Learning Academy: learn facilities equipment in 3D and practise maintenance for soft and hard services.',THEME='#12504f';
 // Rebuild generated output so removed assets cannot survive in the application.
 await rm(dist,{recursive:true,force:true});
 await mkdir(out,{recursive:true});

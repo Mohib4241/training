@@ -44,7 +44,7 @@ test('focus mode and X-ray are decided together so one never undoes the other', 
 
 test('the maintenance practice panel uses the safety-orange accent and the warm stage', () => {
  const hud=read('src/views/equipment/maintenance3d.hud');
- assert.match(hud,/--amber:#ff8a3d/);
+ assert.match(hud,/--amber:#ee8c45/);
  assert.match(hud,/background:#ebe8e3/);
  assert.equal(PALETTE.background,'#ebe8e3');
 });

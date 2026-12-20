@@ -96,7 +96,7 @@ test('every Home tour step points at an element that exists in the Home page (or
  for(const frame of frames){if(['toolbar','canvas'].includes(frame.target))continue;assert.ok(PAGES.home.targets[frame.target],`${frame.id}: target ${frame.target} is named`);assert.ok(offers(html,PAGES.home.targets[frame.target]),`${frame.id}: ${PAGES.home.targets[frame.target]} is in the page`);}
  for(const name of ['hero','open','practise','facts','flow','sections'])assert.ok(frames.some(f=>f.target===name),`the tour covers ${name}`);
  assert.match(html,/id="home-guide-host"/,'the guide controls have a place on Home');
- assert.doesNotMatch(read('src/views/styles/home.css')+html,/skyline|building/i,'Home keeps the basic look, with no building background');
+ assert.doesNotMatch(html,/skyline|building/i,'Home keeps the basic look, with no building background');
 });
 
 test('the two Hard Services list pages have a tour whose steps exist in their markup',async()=>{
@@ -123,7 +123,7 @@ test('every Hinglish tour line has a recording, and its English line reads the s
    assert.ok(existsSync(new URL(`../src/assets/audio/${clipKey('hinglish',clipText('hinglish',frame))}.mp3`,import.meta.url)),`${tour} ${frame.id} has a clip`);
   });
  }
- assert.ok(clipSources().some(c=>c.language==='hinglish'&&c.text.includes('ट्रेनिंग एकेडमी')),'the Home welcome is a recorded line');
+ assert.ok(clipSources().some(c=>c.language==='hinglish'&&c.text.includes('लर्निंग एकेडमी')),'the Home welcome is a recorded line');
  assert.throws(()=>guideFrames('guide',{id:'x',pageTour:'nope'},'english'),RangeError);
 });
 
@@ -141,7 +141,7 @@ test('when the browser blocks sound, the guide waits, shows "Tap to start the gu
   assert.match(source,/data-guide-command="tap" hidden>Tap to start the guide<\/button>/);
   assert.match(source,/\[data-guide-command=tap\]'\)\.hidden=!\(tour&&narrator\.enabled&&\(narrator\.blocked\|\|narrator\.pending\)\)/,'visible while a tour waits on blocked sound');
   assert.match(source,/onBlocked:\(\)=>sync\(\)/);assert.match(source,/if\(command==='tap'\)\{narrator\.warmUp\(\);narrator\.retryBlocked\(\)/);
-  assert.match(read('src/views/styles/style.css'),/\.guide-tap\{[^}]*background:#6455de/,'a clear, filled button');
+  assert.match(read('src/views/styles/style.css'),/\.guide-tap\{[^}]*background:#087e83/,'a clear, filled button');
  });
 });
 

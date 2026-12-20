@@ -10,8 +10,8 @@ const root=fileURLToPath(new URL('..',import.meta.url));
 const TEXT=/\.(jsx?|mjs|cjs|css|html|json|py|md)$/;
 function* walk(dir){for(const name of readdirSync(dir)){const path=join(dir,name);if(statSync(path).isDirectory())yield* walk(path);else yield path;}}
 const files=folder=>[...walk(join(root,folder))].filter(path=>TEXT.test(path)).map(path=>relative(root,path));
-const GUIDE_FILES=['src/models/guide-content.jsx','src/models/page-tours.jsx','src/models/filter-care.jsx','src/models/maintenance-lessons.jsx','src/controllers/guidance.jsx','src/controllers/autoguide.jsx','src/services/guide-audio.jsx','scripts/make-guide-audio.py','scripts/make-guide-audio-say.mjs'];
-const DEVANAGARI_FILES=['src/models/guide-content.jsx','src/models/page-tours.jsx','src/controllers/guidance.jsx'];   // guidance.jsx: the sentence-end mark only
+const GUIDE_FILES=['src/models/guide-content.jsx','src/models/page-tours.jsx','src/views/pages/HomePage.jsx','src/models/filter-care.jsx','src/models/maintenance-lessons.jsx','src/controllers/guidance.jsx','src/controllers/autoguide.jsx','src/services/guide-audio.jsx','scripts/make-guide-audio.py','scripts/make-guide-audio-say.mjs'];
+const DEVANAGARI_FILES=['src/models/guide-content.jsx','src/models/page-tours.jsx','src/views/pages/HomePage.jsx','src/controllers/guidance.jsx'];   // guidance.jsx: the sentence-end mark only
 
 test('the word Hinglish appears only in the guide files',()=>{
  const found=[...files('src'),...files('scripts')].filter(path=>!GUIDE_FILES.includes(path)&&/hinglish/i.test(readFileSync(join(root,path),'utf8')));

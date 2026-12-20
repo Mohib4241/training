@@ -13,7 +13,7 @@ test('every npm script the docs mention exists in package.json',()=>{
  assert.ok(read('README.md').includes('npm test'));
 });
 
-test('package.json is the Training Academy',()=>{
+test('package.json is the Learning Academy',()=>{
  assert.equal(pkg.name,'training-academy');
  assert.ok(pkg.engines?.node);
  assert.ok(pkg.version&&pkg.description);
@@ -38,7 +38,7 @@ test('files the docs link to exist',()=>{
 test('the docs and notices carry no old name, plaintext password or tool attribution',()=>{
  for(const file of [...DOCS,'THIRD_PARTY_NOTICES.md']){
   const text=read(file);
-  assert.ok(!/Learning (Vision|Academy)/.test(text),`${file} old name`);
+  assert.ok(!/Learning (Vision)/.test(text),`${file} old name`);
   assert.ok(!/-Demo#\d{4}/.test(text),`${file} plaintext password`);
   assert.ok(!/Co-Authored-By|Generated with/i.test(text),`${file} attribution`);
  }

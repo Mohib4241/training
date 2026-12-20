@@ -8,8 +8,8 @@ import {PALETTE} from '../equipment/palette.jsx';
 // stage colour, a floor that follows the lowest part and a contact shadow that fades as parts lift apart. Looks only change
 // tokens (colours, light, floor, rim glow, bloom); the machines themselves are never rebuilt.
 export const TOKENS={
- studio:{stops:[...PALETTE.backgroundStops],fog:PALETTE.fog,density:.014,env:1,hemi:['#ffffff','#a89f94',.55],key:['#fff6ea',2.6],fill:['#e9dfd0',.7],accent:'#4f46e5',rim:0,shadow:.2},
- hologram:{stops:['#08182a','#03080f','#02060b'],fog:'#03080f',density:.026,env:.42,hemi:['#8b7bff','#04101c',.5],key:['#dcd9ff',1.5],fill:['#6d5ef0',1.1],accent:'#8b7bff',rim:.7,shadow:.5}
+ studio:{stops:[...PALETTE.backgroundStops],fog:PALETTE.fog,density:.014,env:1,hemi:['#ffffff','#a89f94',.55],key:['#fff6ea',2.6],fill:['#e9dfd0',.7],accent:'#0a8f9c',rim:0,shadow:.2},
+ hologram:{stops:['#08182a','#03080f','#02060b'],fog:'#03080f',density:.026,env:.42,hemi:['#3de0ff','#04101c',.5],key:['#bfeaff',1.5],fill:['#2aa6d4',1.1],accent:'#3de0ff',rim:.7,shadow:.5}
 };
 
 // ---- finishes: the four physical materials every part is dressed in --------------------------------------------------

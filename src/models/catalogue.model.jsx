@@ -4,9 +4,9 @@ import {hardServices} from './content.jsx';
 import {hardList,groupPath} from './hard-content.jsx';
 
 export const SOFT_TREE=[{name:'Vacuum Cleaner',children:[
- {name:'Dry vacuum cleaner',live:true,to:{page:'module',machine:'dry-vacuum'}},
- {name:'Wet vacuum cleaner',note:'Wet & dry',to:{page:'module',machine:'wet-vacuum'}}
-]},{name:'Scrubber',to:{page:'scrubber'}}];
+ {name:'Dry',children:[{name:'Dry vacuum cleaner',live:true,to:{page:'module',machine:'dry-vacuum'}}]},
+ {name:'Wet',children:[{name:'Wet vacuum cleaner',note:'Wet & dry',to:{page:'module',machine:'wet-vacuum'}}]}
+]},{name:'Scrubber Dryers',children:[{name:'Scrubber',to:{page:'scrubber'}}]}];
 
 const hardNode=(item,path)=>{
  const here=[...path,item.name];

@@ -28,11 +28,11 @@ test('the React app is the site: one page at the root with one hashed stylesheet
  const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
  assert.equal(scripts.length,1,'one script tag');assert.match(scripts[0][1],/type="module" src="\/static\/app-/);assert.equal(scripts[0][2],'','no inline script body');
  assert.doesNotMatch(html,/\son[a-z]+=|javascript:|<style|style="/i,'no inline handlers or styles');
- assert.match(html,/<div id="root"><\/div>/);assert.match(html,/<title>Training Academy<\/title>/);
+ assert.match(html,/<div id="root"><\/div>/);assert.match(html,/<title>Learning Academy<\/title>/);
  for(const url of [...html.matchAll(/(?:href|src)="(\/static\/[^"]+)"/g)].map(m=>m[1]))assert.ok(existsSync(join(dist,url.slice(1))),`${url} exists`);
  assert.ok(!existsSync(join(dist,'next')),'there is no second app beside it');
  assert.deepEqual(everyFile.filter(name=>name.endsWith('.html')),['/index.html'],'one page');
- const manifest=JSON.parse(readFileSync(join(dist,'manifest.webmanifest'),'utf8'));assert.equal(manifest.name,'Training Academy');
+ const manifest=JSON.parse(readFileSync(join(dist,'manifest.webmanifest'),'utf8'));assert.equal(manifest.name,'Learning Academy');
  for(const icon of manifest.icons){assert.equal(icon.type,'image/svg+xml');assert.ok(existsSync(join(dist,icon.src.slice(1))),`${icon.src} exists`);}
 });
 
@@ -103,7 +103,7 @@ test('the build output has no camera code: no vision library, no model, no WebAs
  for(const gone of ['src/views/look/hand.js','src/views/look/hand-lazy.js','src/views/look/hand-overlay.js','src/views/look/gestures.js','src/views/sim3d/hand-'+'tracking.js','src/views/sim3d/hand-worker.js','src/views/sim3d/tracking-math.js','src/assets/models',`scripts/${vision}-quiet.mjs`].flatMap(path=>path.endsWith('.js')?[path,`${path}x`]:[path]))assert.ok(!existsSync(join(root,gone)),`${gone} is gone`);
  // the demonstration hands of the maintenance lessons are drawn 3D models, not camera code, and they stay
  assert.ok(existsSync(join(root,'src/views/sim3d/hand-rig.jsx'))&&existsSync(join(root,'src/views/sim3d/hand-poses.jsx')),'the lesson hands are kept');
- assert.doesNotMatch(readFileSync(join(root,'src/views/equipment/maintenance3d.jsx'),'utf8'),/<video|getUserMedia|createHandTracker|camera-panel/,'the maintenance practice is mouse and touch only');
+ assert.doesNotMatch(readFileSync(join(root,'src/views/equipment/maintenance3d.jsx'),'utf8'),/<video|getUserMedia|createHandTracker|camera-panel/,'the maintenance practice is mouse, touch and an opt-in headset session; no camera code');
 });
 
 let server,base;
@@ -143,7 +143,7 @@ test('scripts come from this site only, and the camera, microphone and location 
  assert.equal(connect,"'self'",'the page may only call its own origin');
  assert.equal(csp.split('connect-src').length,2,'one connect-src directive');
  assert.doesNotMatch(csp.replace(/connect-src [^;]+;/,''),/unsafe-eval|'unsafe-inline'[^;]*script|https?:\/\/|\*/,'no remote origins or wildcards anywhere else');
- assert.equal(page.headers.get('permissions-policy'),'camera=(), microphone=(), geolocation=()');
+ assert.equal(page.headers.get('permissions-policy'),'camera=(), microphone=(), geolocation=(), xr-spatial-tracking=(self)');
  // the production host (render.yaml) must send exactly what the preview server sends
  const yaml=readFileSync(join(root,'render.yaml'),'utf8'),value=name=>new RegExp(`name: ${name}\\s+value: "?([^\\n"]+)"?`).exec(yaml)?.[1];
  assert.equal(value('Content-Security-Policy'),csp);assert.equal(value('Permissions-Policy'),page.headers.get('permissions-policy'));

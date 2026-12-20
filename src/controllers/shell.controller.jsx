@@ -13,7 +13,7 @@ export function useShell(route,title){
  // every new page starts with the menu closed; the home page shows the full sidebar
  const place=pageKey(route);
  useEffect(()=>{setOpen(false);setCollapsed(!WIDE_NAV.includes(route.page));scrollTo({top:0,behavior:'instant'});},[place]);
- useEffect(()=>{document.title=title?`${title} · Training Academy`:'Training Academy';},[title]);
+ useEffect(()=>{document.title=title?`${title} · Learning Academy`:'Learning Academy';},[title]);
  useEffect(()=>{document.body.dataset.view=EQUIPMENT.includes(route.page)?'equipment':route.page;},[route]);
  useEffect(()=>{document.body.classList.toggle('nav-open',open);},[open]);
  useEffect(()=>{document.body.classList.toggle('nav-collapsed',collapsed);},[collapsed]);

@@ -3,7 +3,7 @@
 ## 1. Language and style
 
 - ES modules, `const`/`let`, JSX files end in `.jsx`. The code is dense; comments say why, not what.
-- English, plain and short, everywhere except the voice guide, which also speaks Hinglish (guide files only). Mouse and touch only.
+- English, plain and short, everywhere except the voice guide, which also speaks Hinglish (guide files only). Mouse and touch, plus the opt-in headset session of the maintenance practice.
 - Write no manufacturer or model names in Soft or Hard Services text. Head specs with "Typical ...".
 - Never add co-author or tool-attribution trailers to files or commits.
 
@@ -21,7 +21,7 @@
 ## 3. Invariants
 
 1. First load stays under 125 KB gzip. Import `three`, equipment screens and large views lazily.
-2. 100% procedural visuals: no `.png`, `.jpg`, `.webp`, `.wasm`, no Web Workers, no camera or microphone APIs.
+2. 100% procedural visuals: no `.png`, `.jpg`, `.webp`, `.wasm`, no Web Workers, no camera or microphone APIs. One precise exception: a WebXR `immersive-vr` session, started only by the Enter VR click, with no `getUserMedia`, no `<video>`, no downloaded models (no `XRHandModelFactory` or `XRControllerModelFactory`), code in a lazy chunk under `src/views/sim3d/xr/`, everything drawn procedurally.
 3. `server.mjs` and `render.yaml` carry identical security headers; `connect-src` is `'self'` only. Edit both together.
 
 ## 4. Adding things

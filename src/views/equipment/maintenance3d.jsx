@@ -40,6 +40,7 @@ export function mountMaintenance3D(container,{machine='dry-vacuum',onUnavailable
   <div class="s3-dwell" data-s3="dwell" hidden></div>
   <div class="s3-preflight" data-s3="preflight" hidden><section class="s3-panel s3-card" role="dialog" aria-labelledby="s3-pre-title"><span class="s3-eyebrow" data-s3="pre-eyebrow">3D maintenance</span><h3 id="s3-pre-title">Maintenance practice</h3>
    <p>Watch each step first. Then it is your turn: click a part to pick it up and click again to put it down, or drag it. The voice reads each step.</p>
+   <p class="s3-vrnote">On a headset browser a VR button appears; use your own hands or the controllers.</p>
    <div class="s3-actions"><button type="button" class="s3-primary" data-s3="start">Start</button></div></section></div>
  </div>
  <aside class="s3-side">
@@ -51,7 +52,7 @@ export function mountMaintenance3D(container,{machine='dry-vacuum',onUnavailable
   <div class="s3-group s3-modes" role="group" aria-label="Mode"><button type="button" data-s3="mode-demo" aria-pressed="false">Watch how</button><button type="button" data-s3="mode-practice" aria-pressed="false">Practise</button></div>
   <div class="s3-group" data-s3="demo-controls"><button type="button" data-s3="prev" aria-label="Previous step">‹</button><button type="button" data-s3="play" aria-label="Play or pause the demonstration">Play</button><button type="button" data-s3="next" aria-label="Next step">›</button><input type="range" min="0" max="1000" value="0" step="1" data-s3="scrub" aria-label="Scrub the demonstration"><button type="button" class="s3-primary" data-s3="try">Now you try</button></div>
   <div class="s3-group" data-s3="practice-controls"><button type="button" data-s3="assist">Do this step for me</button><button type="button" data-s3="reset">Reset</button></div>
-  <span class="s3-spacer"></span><button type="button" data-s3="full" aria-pressed="false" title="Full screen">Full screen</button>
+  <span class="s3-spacer"></span><button type="button" data-s3="vr" title="Practise inside a headset with your own hands or the controllers" hidden>Enter VR</button><button type="button" data-s3="full" aria-pressed="false" title="Full screen">Full screen</button>
  </div></div>`;
  life.onCleanup(()=>container.replaceChildren());
  // On a wide screen the coach and checklist float over the machine so it can use the whole width; on a phone they sit below it.
@@ -65,10 +66,12 @@ export function mountMaintenance3D(container,{machine='dry-vacuum',onUnavailable
  life.onCleanup(()=>{renderer.dispose();renderer.forceContextLoss();});
  const dprCap=Math.min(window.devicePixelRatio||1,1.75),governor=createGovernor();let dpr=Math.min(dprCap,governor.pixelRatio);
  renderer.setPixelRatio(dpr);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;renderer.shadowMap.enabled=false;
+ let vr=null;   // the open headset session, or null: everything below behaves as before while it is null
  const handSkin=life.own(handMaterial()),rigs={left:createHandRig('left',handSkin),right:createHandRig('right',handSkin)};
  // hands are drawn last over a fresh depth buffer, so the machine never hides them
  let handsDrawn=false;
- for(const rig of Object.values(rigs)){rig.object.visible=false;life.own(rig.mesh.geometry);life.own(rig.mesh.skeleton);rig.mesh.renderOrder=1000;rig.mesh.onBeforeRender=gl=>{if(!handsDrawn){handsDrawn=true;gl.clearDepth();}};}
+ for(const rig of Object.values(rigs)){rig.object.visible=false;life.own(rig.mesh.geometry);life.own(rig.mesh.skeleton);rig.mesh.renderOrder=1000;rig.mesh.onBeforeRender=gl=>{if(!handsDrawn){handsDrawn=true;if(!vr)gl.clearDepth();}};}
+ // in a headset one frame draws two eyes into one buffer: clearing depth would wipe the other eye, so depth testing decides there
 
  // ---- the open task ----
  let S=null,view='ready',playing=false,speed=1,demoTime=0,shownState=null,frameAdjust=false,heldByDemo=null,hudKey='',said='',choiceKey='',toastTimer=0,width=0,height=0;
@@ -103,11 +106,11 @@ export function mountMaintenance3D(container,{machine='dry-vacuum',onUnavailable
   if(!out.blocked&&!['tick','pause'].includes(action.type))onProgress();
   renderHud();pump.invalidate();return out;
  }
- function toast(text,error=false){clearTimeout(toastTimer);const el=$('toast');el.textContent=text;el.classList.toggle('is-error',error);el.hidden=!text;if(text)toastTimer=setTimeout(()=>{el.hidden=true;},error?7000:4200);}
+ function toast(text,error=false){if(vr&&text)vr.note={text,until:performance.now()+4200};clearTimeout(toastTimer);const el=$('toast');el.textContent=text;el.classList.toggle('is-error',error);el.hidden=!text;if(text)toastTimer=setTimeout(()=>{el.hidden=true;},error?7000:4200);}
  life.onCleanup(()=>clearTimeout(toastTimer));
 
  function closeTask(){
-  if(!S)return;S.interaction.cancel();
+  if(!S)return;cancelHolds();vrDetach();
   for(const rig of Object.values(rigs)){S.stage.scene.remove(rig.object);rig.object.visible=false;}
   S.life.dispose();S=null;
  }
@@ -123,6 +126,7 @@ export function mountMaintenance3D(container,{machine='dry-vacuum',onUnavailable
   S.interaction=createInteraction({rules:task.rules,world,getState:practice,dispatch,onHint:message=>toast(message),onEvent:()=>pump.invalidate()});
   S.gestures=task.gestures?.({world,getState:practice,dispatch,onHint:message=>toast(message)})??null;
   if(width&&height)stage.resize(width,height);
+  if(vr)vrAttach();
   shownState=null;hudKey='';said='';choiceKey='';heldByDemo=null;demoTime=0;playing=false;frameAdjust=false;
   stage.setPlaces(task.places(practice()),{instant:true});stage.setFocus(WIDE,{instant:true});sceneView.apply?.(practice(),{instant:true});
   renderTabs();$('sources').innerHTML=task.sources;
@@ -193,12 +197,14 @@ export function mountMaintenance3D(container,{machine='dry-vacuum',onUnavailable
   if(target>=S.steps.length){setDemoTime(S.demo.duration,{pause:true});return;}
   frameAdjust=true;setDemoTime(reduced?stepEnd(Math.max(0,target)):stepStart(Math.max(0,target)),{pause:true});
  }
- function beginDemo(){suspended=false;S.interaction.cancel();releaseHolds();view='demo';$('preflight').hidden=true;shownState=null;if(demoTime>=S.demo.duration-60)demoTime=0;playing=!reduced;setDemoTime(demoTime);toast('');}
+ function beginDemo(){suspended=false;cancelHolds();releaseHolds();view='demo';$('preflight').hidden=true;shownState=null;if(demoTime>=S.demo.duration-60)demoTime=0;playing=!reduced||Boolean(vr);setDemoTime(demoTime);toast('');}
  function beginPractice(){suspended=false;
   if(!entry(S.kind).watched){beginDemo();return;}
-  S.interaction.cancel();releaseHolds();view='practice';$('preflight').hidden=true;shownState=null;playing=false;hudKey='';choiceKey='';mouse.sticky=false;renderHud();pump.invalidate();
+  cancelHolds();releaseHolds();view='practice';$('preflight').hidden=true;shownState=null;playing=false;hudKey='';choiceKey='';mouse.sticky=false;renderHud();pump.invalidate();
   toast('Click the highlighted part to pick it up and click again to put it down, or drag it.');
  }
+ // the flat interaction and, in a headset, the one for hands
+ function cancelHolds(){S.interaction.cancel();vr?.inter.cancel();}
  function releaseHolds(){if(!S)return;for(const id of Object.keys(S.stage.parts))if(S.stage.parts[id].held)S.stage.hold(id,null);heldByDemo=null;}
 
  // After the opening card: watch first if this task was not watched yet, else carry on practising.
@@ -207,7 +213,7 @@ export function mountMaintenance3D(container,{machine='dry-vacuum',onUnavailable
  // ---- mouse / touch: drag, or click to pick up and click again to put down ----
  const mouse={nx:0,ny:0,down:false,clicked:false,released:false,touch:false,inside:false,sticky:false,wasSticky:false,quickClick:false,downFrames:0,downAt:0,downX:0,downY:0,moved:0,downWeight:0};
  function pointerNdc(event){const r=canvas.getBoundingClientRect();mouse.nx=((event.clientX-r.left)/r.width)*2-1;mouse.ny=-(((event.clientY-r.top)/r.height)*2-1);}
- canvas.addEventListener('pointerdown',e=>{if(view!=='practice')return;canvas.setPointerCapture(e.pointerId);mouse.down=true;mouse.clicked=true;mouse.inside=true;mouse.wasSticky=mouse.sticky;mouse.downAt=e.timeStamp;mouse.downFrames=0;mouse.downX=e.clientX;mouse.downY=e.clientY;mouse.moved=0;pointerNdc(e);pump.invalidate();},{signal});
+ canvas.addEventListener('pointerdown',e=>{if(view!=='practice'||vr)return;canvas.setPointerCapture(e.pointerId);mouse.down=true;mouse.clicked=true;mouse.inside=true;mouse.wasSticky=mouse.sticky;mouse.downAt=e.timeStamp;mouse.downFrames=0;mouse.downX=e.clientX;mouse.downY=e.clientY;mouse.moved=0;pointerNdc(e);pump.invalidate();},{signal});
  canvas.addEventListener('pointermove',e=>{mouse.inside=true;if(mouse.down)mouse.moved=Math.max(mouse.moved,Math.hypot(e.clientX-mouse.downX,e.clientY-mouse.downY));pointerNdc(e);pump.invalidate();},{signal});
  for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,e=>{
   if(!mouse.down)return;mouse.down=false;mouse.released=true;mouse.touch=e.pointerType!=='mouse';
@@ -231,7 +237,7 @@ export function mountMaintenance3D(container,{machine='dry-vacuum',onUnavailable
    let next=demoTime+ahead;if(voiceBusy())next=Math.max(demoTime,Math.min(next,frame.end-2));
    setDemoTime(next);if(demoTime>=S.demo.duration-1){playing=false;setDemoTime(S.demo.duration-1);}}
   const sample=sampleDemo(S.demo,demoTime),cam=cameraAt(S.demo,demoTime,S.task.focusFor);
-  S.stage.setFocusBlend(focusOf(cam.from),focusOf(cam.to),reduced?1:cam.k);
+  if(!vr)S.stage.setFocusBlend(focusOf(cam.from),focusOf(cam.to),reduced?1:cam.k);   // the headset is the camera: the stage framing only matters on the flat screen
   const state=reduced&&frameAdjust?sample.step.frame.to:sample.state;
   if(state!==shownState){shownState=state;S.stage.setPlaces(S.task.places(state),{instant:reduced});S.view.apply?.(state,{instant:reduced,demo:true});}
   // a jump (scrubbing, or a slow frame) can go straight from one carried part to another: let the first one go
@@ -243,10 +249,15 @@ export function mountMaintenance3D(container,{machine='dry-vacuum',onUnavailable
   S.view.frame?.({mode:'demo',sample,state,rigs,wall,reduced});
   renderChoices(state,sample.choice);renderHud();
  }
- function drawPractice(dt){
+ // What practice shows for the current state (places, highlight, framing, HUD), shared by the flat screen and the headset.
+ function syncPractice(){
   const state=practice();
-  if(state!==shownState){shownState=state;S.stage.setPlaces(S.task.places(state));const zone=S.task.rules.targetZone(state);S.stage.setHighlight(S.task.rules.targetPart(state),zone?S.task.RINGS?.[zone]??null:null);S.stage.setFocus(focusOf(S.task.focusFor(state)));S.view.apply?.(state,{});renderHud();}
+  if(state!==shownState){shownState=state;S.stage.setPlaces(S.task.places(state));const zone=S.task.rules.targetZone(state);S.stage.setHighlight(S.task.rules.targetPart(state),zone?S.task.RINGS?.[zone]??null:null);if(!vr)S.stage.setFocus(focusOf(S.task.focusFor(state)));S.view.apply?.(state,{});renderHud();}
   renderChoices(state,null);
+  return state;
+ }
+ function drawPractice(dt){
+  const state=syncPractice();
   let pointers=[];
   if(mouse.inside||mouse.down||mouse.clicked||mouse.released||mouse.sticky)pointers=[{id:'mouse',nx:mouse.nx,ny:mouse.ny,down:mouse.down||mouse.clicked||mouse.sticky||mouse.quickClick,tipNx:mouse.nx,tipNy:mouse.ny,dwell:false,crisp:true}];
   const report=S.interaction.update(dt,pointers);
@@ -275,12 +286,16 @@ export function mountMaintenance3D(container,{machine='dry-vacuum',onUnavailable
   return moving||busy||(view==='demo'&&playing)||mouse.inside||mouse.down||S.interaction.holding.length>0;
  });
  life.onCleanup(()=>pump.stop());
- const resize=new ResizeObserver(()=>{const r=stageEl.getBoundingClientRect();width=Math.round(r.width);height=Math.round(r.height);if(width&&height){renderer.setSize(width,height,false);S?.stage.resize(width,height);pump.invalidate();}});resize.observe(stageEl);life.onCleanup(()=>resize.disconnect());
- const watch=new IntersectionObserver(entries=>{const visible=entries[0].isIntersecting&&!document.hidden;pump.setVisible(visible);if(!visible)playing=false;});watch.observe(canvas);life.onCleanup(()=>watch.disconnect());
- document.addEventListener('visibilitychange',()=>{pump.setVisible(!document.hidden);if(document.hidden){playing=false;}},{signal});
+ const resize=new ResizeObserver(()=>{const r=stageEl.getBoundingClientRect();width=Math.round(r.width);height=Math.round(r.height);if(width&&height&&!vr){renderer.setSize(width,height,false);S?.stage.resize(width,height);pump.invalidate();}});resize.observe(stageEl);life.onCleanup(()=>resize.disconnect());   // in a headset the size is the headset's; leaveVR re-applies the latest one
+ let onScreen=true;   // what the flat canvas last said; kept while in a headset (the flat page is not drawn then) so leaving VR can honour it
+ const watch=new IntersectionObserver(entries=>{onScreen=entries[0].isIntersecting;if(vr)return;const visible=onScreen&&!document.hidden;pump.setVisible(visible);if(!visible)playing=false;});watch.observe(canvas);life.onCleanup(()=>watch.disconnect());
+ document.addEventListener('visibilitychange',()=>{if(vr)return;pump.setVisible(!document.hidden&&onScreen);if(document.hidden){playing=false;}},{signal});
  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onUnavailable('lost');},{signal});
  const fullButton=$('full');fullButton.hidden=!document.fullscreenEnabled;
  document.addEventListener('fullscreenchange',()=>{const on=document.fullscreenElement===root;fullButton.setAttribute('aria-pressed',String(on));fullButton.textContent=on?'Exit full screen':'Full screen';},{signal});
+
+function resetPractice(){cancelHolds();commit(initialPractice(S.kind));shownState=null;toast('Practice reset.');renderTabs();renderHud();pump.invalidate();}
+ function assistStep(){const state=practice();if(state.complete)return;cancelHolds();commit(stateAfterStep(S.steps,currentStep(S.steps,practice())));shownState=null;renderTabs();renderHud();pump.invalidate();}
 
  // ---- controls ----
  container.addEventListener('click',event=>{suspended=false;
@@ -296,8 +311,9 @@ export function mountMaintenance3D(container,{machine='dry-vacuum',onUnavailable
    case 'play':if(playing)playing=false;else{if(demoTime>=S.demo.duration-60)demoTime=0;playing=true;frameAdjust=false;}setDemoTime(demoTime);break;
    case 'prev':jumpStep(-1);break;case 'next':jumpStep(1);break;
    case 'try':case 'turn-go':beginPractice();break;
-   case 'reset':S.interaction.cancel();commit(initialPractice(S.kind));shownState=null;toast('Practice reset.');renderTabs();renderHud();pump.invalidate();break;
-   case 'assist':{const state=practice();if(state.complete)break;S.interaction.cancel();commit(stateAfterStep(S.steps,currentStep(S.steps,practice())));shownState=null;renderTabs();renderHud();pump.invalidate();break;}
+   case 'reset':resetPractice();break;
+   case 'assist':assistStep();break;
+   case 'vr':enterVR();break;
    case 'full':{if(document.fullscreenElement===root)document.exitFullscreen?.();else root.requestFullscreen?.().catch(()=>toast('Full screen is not available here.',true));break;}
   }
  },{signal});
@@ -312,6 +328,105 @@ export function mountMaintenance3D(container,{machine='dry-vacuum',onUnavailable
  },{signal});
  // completion ticks on the tabs follow the shared state
  let lastComplete=null;const tabWatch=setInterval(()=>{if(!S)return;const c=practice().complete;if(c!==lastComplete){lastComplete=c;renderTabs();}},400);life.onCleanup(()=>clearInterval(tabWatch));
+
+
+ // ---- headset (opt-in): the same practice with your own hands or the controllers ----
+ // Everything VR is imported only when the button is pressed (and prefetched once a headset is known to be there), so the
+ // flat page never loads it. The headset follows the hands itself and gives joint poses: the page opens no video stream.
+ const MODE=['immersive','vr'].join('-');   // spelled in parts: the VR session chunk is the one place that holds the literal
+ let xrLoad=null,xrReady=false;
+ const loadXR=()=>xrLoad||(xrLoad=Promise.all([import('../sim3d/xr/session.jsx'),import('../sim3d/xr/interaction-xr.jsx'),import('../sim3d/xr/panel.jsx'),import('../sim3d/xr/stand.jsx')]).then(mods=>{xrReady=true;return mods;}).catch(error=>{xrLoad=null;throw error;}));
+ // metres, in the stage's own space (the same as parts, zones and anchors)
+ const LARGE={head:0.2};   // the lid is about 0.4 m wide but has one anchor point: pinching anywhere on it counts
+ const worldXR={anchorWorld:world.anchorWorld,zoneBox:zone=>S.task.ZONES[zone]??null,hold:world.hold,reach:part=>LARGE[part]||0};
+ // Each practice step has its own work place (the wall plug is 0.7 m behind the machine, the sink on the far side), so the learner is
+ // stood in front of the middle of what the step touches, and the card hangs where it neither hides that nor sits under a fingertip.
+ const farApart=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])>0.12;
+ function vrPlace(){
+  const state=practice(),practising=view==='practice';
+  if(vr.placedState===state&&vr.placedView===view)return;
+  vr.placedState=state;vr.placedView=view;
+  const at=vr.standFor(S.task,practising?state:null),targets=practising?vr.targetsFor(S.task,state):[];
+  if(farApart(at,vr.standAt)){
+   if(vr.inter.holding.length){vr.placedState=null;return;}   // never shift the room under a part in the fingers; try again once it is put down
+   vr.standAt=at;vr.session?.moveTo(at);if(vr.session)vr.note={text:'Moved you next to this step.',until:performance.now()+3000};
+  }
+  const pose=vr.cardFor(vr.standAt,targets);vr.panel.setPose(pose.position,pose.lookAt);
+ }
+ function vrAttach(){
+  vr.session.attach(S.stage.scene);S.stage.scene.add(vr.panel.object);
+  vr.inter=vr.make({rules:S.task.rules,world:worldXR,getState:practice,dispatch,onHint:message=>toast(message),onEvent:()=>{}});
+  vr.placedState=null;vr.modelKey='';vr.standAt=vr.standFor(S.task,view==='practice'?practice():null);vr.session?.moveTo(vr.standAt);vrPlace();
+ }
+ function vrDetach(){if(vr&&S){S.stage.scene.remove(vr.session.group,vr.panel.object);vr.inter.cancel();}}
+ // The card shows what the side panel shows (read back from it, so the two never disagree) plus the buttons and answer cards.
+ function vrModel(){
+  const note0=vr.note&&vr.note.until>performance.now()?vr.note.text:'',key=[hudKey,view,S.kind,entry(S.kind).watched,note0].join('|');
+  if(key===vr.modelKey)return vr.model;vr.modelKey=key;   // the card is rebuilt only when the page's own text would change, not every headset frame
+  const state=practice(),practising=view==='practice',watched=entry(S.kind).watched,use=$('use').hidden?'':' '+$('use').textContent;
+  const note=vr.note&&vr.note.until>performance.now()?vr.note.text:'';
+  const buttons=[{id:'demo',label:'Watch how',enabled:true,active:view==='demo'},{id:'practice',label:'Practise',enabled:watched,active:practising}];
+  if(practising)buttons.push({id:'assist',label:'Do this step for me',enabled:!state.complete},{id:'reset',label:'Reset',enabled:true});
+  buttons.push({id:'exit',label:'Exit VR',enabled:true});
+  const choices=practising&&!state.complete?S.task.choices(state).map(c=>({id:'choice:'+c.id,label:c.label,hint:c.hint})):[];
+  return vr.model={eyebrow:S.task.title(machineId),title:$('title').textContent,body:$('body').textContent+use,progress:note||(watched?$('count').textContent:'Watch it once to unlock Practise'),buttons,choices};
+ }
+ function vrPress(id){
+  if(id==='exit'){vr.session.end();return;}
+  if(id==='demo'){beginDemo();return;}
+  if(id==='practice'){if(entry(S.kind).watched&&view!=='practice')beginPractice();return;}
+  if(view!=='practice')return;
+  if(id==='assist')assistStep();else if(id==='reset')resetPractice();
+  else if(id.startsWith('choice:')){const c=S.task.choices(practice()).find(x=>x.id===id.slice(7));if(c)dispatch(c.action);}
+ }
+ // One headset frame: the same state-sync and demonstration clock as the flat page, with the hands in place of the pointer.
+ function vrFrame(dt,time,inputs){
+  if(!vr||!S)return;
+  if(view==='demo')drawDemo(dt);
+  else if(view==='practice'){
+   const state=syncPractice();vrPlace();vr.inter.update(dt,inputs);hideRigs();   // the learner's own hands are drawn by the session; demonstration hands are for watching only
+   S.view.frame?.({mode:'practice',state,rigs,wall:dt,gesture:null,holding:vr.inter.holding});
+  }
+  S.stage.update(dt,time);
+  // a destination beyond arm's reach (the bin across the room): say so once the part is in the hand
+  if(view==='practice'&&vr.inter.holding.length){if(!vr.walkSaid){const st=practice(),zone=S.task.rules.targetZone(st);if(zone&&vr.walkNeeded(S.task,st,vr.standAt)){vr.walkSaid=true;vr.note={text:`Walk with it, then put it ${S.task.rules.zoneLabel(zone)}.`,until:performance.now()+5000};}}}else vr.walkSaid=false;
+  // the card steps aside while a hand holds something, so nothing the learner is carrying can touch a button
+  const free=!vr.inter||!vr.inter.holding.length;vr.panel.object.visible=free;
+  const id=free?vr.panel.hit(inputs):null,model=vrModel();if(model!==vr.shown){vr.shown=model;vr.panel.update(model);}if(id)vrPress(id);
+ }
+ function vrRender(){if(!vr||!S)return;handsDrawn=false;renderer.render(S.stage.scene,S.stage.camera);}
+ function leaveVR(error){
+  const was=vr;if(!was)return;
+  vrDetach();vr=null;was.life.dispose();
+  // the headset changed the drawing size and the camera: put the flat screen back
+  // three still reports presenting while the session's own end handlers run and refuses a resize then (it warns), so wait for its 'sessionend'
+  const restore=()=>{renderer.xr.removeEventListener('sessionend',restore);if(vr)return;renderer.setPixelRatio(dpr);renderer.setSize(width,height,false);if(S){S.stage.resize(width,height);S.stage.setFocus(S.stage.focus,{instant:true});}pump.invalidate();};
+  if(renderer.xr.isPresenting)renderer.xr.addEventListener('sessionend',restore);else restore();
+  if(S){S.interaction.cancel();releaseHolds();shownState=null;hudKey='';choiceKey='';said='';}
+  $('vr').disabled=false;pump.setVisible(onScreen&&!document.hidden);
+  if(S)renderHud();pump.invalidate();
+  toast(error?error.message||'Could not start immersive mode.':'Back on the flat screen.',Boolean(error));
+ }
+ async function enterVR(){
+  if(vr||!S)return;const button=$('vr');
+  // requestSession needs a fresh tap; waiting on a first download could outlive it, so the first tap only finishes the download
+  if(!xrReady){button.disabled=true;toast('Loading immersive mode. Tap the button again in a moment.');try{await loadXR();}catch(error){toast(error.message||'Could not load immersive mode.',true);}button.disabled=false;return;}
+  button.disabled=true;
+  try{
+   const [{createXRSession},{createXRInteraction},{createVRPanel},{standAtFor,targetsFor,cardPoseFor,walkNeeded}]=await loadXR();
+   if(life.disposed||!S)return;
+   const vrLife=createLifecycle(),standAt=standAtFor(S.task,view==='practice'?practice():null);
+   vr={life:vrLife,make:createXRInteraction,standFor:standAtFor,targetsFor,walkNeeded,walkSaid:false,cardFor:cardPoseFor,standAt,note:null,placedState:null,placedView:'',modelKey:'',model:null,shown:null,inter:null,panel:createVRPanel({life:vrLife}),session:null};
+   vr.session=createXRSession({renderer,life:vrLife,standAt,onFrame:vrFrame,render:vrRender,onEnd:()=>leaveVR()});
+   vrAttach();pump.setVisible(false);playing=false;suspended=false;
+   if(view==='ready'){started=true;startTask();}
+   else if(view==='demo')playing=true;
+   await vr.session.start();
+   button.disabled=false;
+  }catch(error){button.disabled=false;if(vr)leaveVR(error);else toast(error.message||'Could not start immersive mode.',true);}
+ }
+ life.onCleanup(()=>{if(vr){const v=vr;vr=null;v.life.dispose();}});
+ (async()=>{try{if(await navigator.xr?.isSessionSupported?.(MODE)&&!life.disposed){$('vr').hidden=false;loadXR().catch(()=>{});}}catch{}})();
 
  // ---- start ----
  const r0=stageEl.getBoundingClientRect();width=Math.round(r0.width)||800;height=Math.round(r0.height)||600;renderer.setSize(width,height,false);

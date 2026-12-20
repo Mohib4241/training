@@ -1,4 +1,4 @@
-# Training Academy
+# Learning Academy
 
 A training tool for facilities-management (FM) teams, in two services: **Soft Services** and **Hard Services**.
 
@@ -6,7 +6,7 @@ A training tool for facilities-management (FM) teams, in two services: **Soft Se
 2. **Practise maintenance.** Each maintenance task is shown first by two demonstration hands, then done step by step with the mouse or touch. A voice guide reads the steps in English or Hinglish.
 3. **Work the checklists.** Inspection and maintenance checklists for every machine.
 
-Everything is drawn in code. The site ships no photos and uses no camera or microphone. Scripts, styles and fonts come from this site only, and the page makes no request to any other address.
+Everything is drawn in code. The site ships no photos and uses no camera or microphone; the only sensors it can read are a headset's own, through WebXR, and only after you press Enter VR. Scripts, styles and fonts come from this site only, and the page makes no request to any other address.
 
 ## Open to everyone
 
@@ -99,11 +99,22 @@ Run on Node 26.7.0 and npm 11.6.2:
 
 ## Theme
 
-Colours come from CSS custom properties. The `--lv-*` tokens at the top of `src/views/look/look.css` set the palette (navy surfaces, a green primary, gold as an accent). Change a token and every screen follows.
+Colours follow the Learning Academy look of the live site: a deep teal sidebar (`#12343e`), a teal accent (`#087e83`) and an amber call to action. The `--lv-*` and `--lk-*` tokens at the top of `src/views/look/look.css`, and the rules in `src/views/styles/style.css`, set the palette.
 
 ## Hosting
 
-`render.yaml` describes a static site: build with `npm run build`, publish `dist/`. Files under `/static/` have a content hash in their name and are cached for a year; `index.html` is always revalidated. The Content-Security-Policy allows this site's own files only (`connect-src 'self'`), and the Permissions-Policy turns the camera, microphone and location off.
+`render.yaml` describes a static site: build with `npm run build`, publish `dist/`. Files under `/static/` have a content hash in their name and are cached for a year; `index.html` is always revalidated. The Content-Security-Policy allows this site's own files only (`connect-src 'self'`), and the Permissions-Policy turns the camera, microphone and location off and allows the headset session (`xr-spatial-tracking`) for this site only.
+
+## Trying the VR mode
+
+The maintenance checklist can be practised in a headset (Meta Quest 2, 3 or 3S, Quest Browser). It is opt-in: nothing XR loads until you press Enter VR. You use your own hands (pinch to grab, fingertip to press) or the controllers. The headset tracks them itself; the page never opens a camera. Mouse and touch practice is unchanged.
+
+1. WebXR needs a secure context (HTTPS). Open the Render URL of the deployed site in the Quest Browser.
+2. For local testing, `http://localhost` counts as secure, but a Quest on the same Wi-Fi opening `http://<LAN-IP>:port` does NOT: the Enter VR button will not appear. Either use the Render URL, or plug the Quest in over USB and run `adb reverse tcp:PORT tcp:PORT`, then open `http://localhost:PORT` in the headset, or use an HTTPS tunnel.
+3. Open Equipment, pick a machine and its Maintenance checklist, then press Enter VR and accept the headset prompt.
+4. Pull the plug, take out the clip or filter with the same steps as on screen. Use the panel in front of you for Next, Back and Exit.
+
+`xr-spatial-tracking=(self)` only lets this page itself start a session. It adds no origin to the Content-Security-Policy, which is unchanged, and the camera and microphone stay switched off. The XR code is procedural (no downloaded hand or controller models) and lives in a lazy chunk.
 
 ## Limits
 

@@ -1,4 +1,4 @@
-// View: the "Install Training Academy" popup, like the one other websites show. It is the same website, installed to the home screen.
+// View: the "Install Learning Academy" popup, like the one other websites show. It is the same website, installed to the home screen.
 import {useEffect,useState} from 'react';
 import {useInstall} from '../../controllers/install.controller.jsx';
 import {installBanner} from '../../models/install.model.jsx';
@@ -14,8 +14,8 @@ export default function InstallBanner(){
  if(!ready||!view.show)return null;
  const close=()=>{const now=Date.now();try{localStorage.setItem(KEY,String(now));}catch{}setDismissedAt(now);};
  const go=async()=>{await state.install();close();};
- return <div className="ib" role="dialog" aria-label="Install Training Academy">
-  <div className="ib-text"><strong>Install Training Academy</strong>
+ return <div className="ib" role="dialog" aria-label="Install Learning Academy">
+  <div className="ib-text"><strong>Install Learning Academy</strong>
    {view.mode==='prompt'?<span>Open it from your home screen or desktop, full screen, like an app.</span>
     :<span>In Safari, tap Share, then "Add to Home Screen".</span>}
   </div>

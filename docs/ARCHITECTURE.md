@@ -2,7 +2,7 @@
 
 ## 1. What it is
 
-Training Academy is a single-page React 19 app with Three.js 3D machines, built by esbuild into a static `dist/` folder. It has two sections, Soft Services (dry vacuum, wet vacuum, scrubber) and Hard Services (six electrical and MEP machines), and three hard-coded demo accounts that decide which section a person may open. There is no backend, no database and no network call other than loading its own files.
+Learning Academy is a single-page React 19 app with Three.js 3D machines, built by esbuild into a static `dist/` folder. It has two sections, Soft Services (dry vacuum, wet vacuum, scrubber) and Hard Services (six electrical and MEP machines), and three hard-coded demo accounts that decide which section a person may open. There is no backend, no database and no network call other than loading its own files.
 
 ## 2. Layers (MVC)
 
@@ -31,14 +31,21 @@ Training Academy is a single-page React 19 app with Three.js 3D machines, built 
 | Header | Value |
 |---|---|
 | Content-Security-Policy | `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'` |
-| Permissions-Policy | `camera=(), microphone=(), geolocation=()` |
+| Permissions-Policy | `camera=(), microphone=(), geolocation=(), xr-spatial-tracking=(self)` |
 | Referrer-Policy, X-Content-Type-Options | `strict-origin-when-cross-origin`, `nosniff` |
+
+Lazy VR files under `src/views/sim3d/xr/` (loaded by dynamic `import()` on Enter VR; `tests/xr-delivery.test.mjs` checks they stay in one lazy chunk):
+
+- `session.jsx`: `xrAvailable()` and `createXRSession()` (reference space, per-frame loop, end).
+- `interaction-xr.jsx`: `createXRInteraction()` runs the same task rules with pinch, fingertip and trigger/squeeze input.
+- `panel.jsx`: `createVRPanel()`, a canvas-drawn panel pressed with a fingertip.
 
 ## 5. Decisions and why
 
 - **Hash routing.** A static host needs no rewrite rules, and every page still has its own address.
 - **Open to everyone.** The app has no sign-in, no accounts and no roles; every section and machine is open.
-- **Procedural visuals only.** No images, wasm, workers, camera or microphone: the app stays small and the privacy statement stays short.
+- **Procedural visuals only.** No images, wasm, workers, camera or microphone (the one exception is the opt-in WebXR headset session, see below): the app stays small and the privacy statement stays short.
+- **Optional VR practice.** The maintenance checklist can run in a WebXR `immersive-vr` session (Quest Browser). It is opt-in, lazy (`import()` only on the Enter VR click, never in the first load), procedural (joints and controllers are drawn as small meshes; no `XRHandModelFactory`, no `XRControllerModelFactory`, no downloads) and never calls `getUserMedia`: the headset tracks hands itself. `xr-spatial-tracking=(self)` adds no origin, so the CSP is unchanged. WebXR needs HTTPS (or `http://localhost`); a plain `http://<LAN-IP>` is not secure, so test with the Render URL, `adb reverse` or a tunnel. Drag and touch practice is unchanged.
 - **Generic equipment names.** The training names no maker or model, and figures are typical ones (`tests/generic-names.test.mjs`).
 - **Equipment screens own their DOM.** The 3D engines run outside React's render tree, which is why `screens.service` parks and reuses their nodes.
 

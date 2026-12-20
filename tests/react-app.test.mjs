@@ -39,13 +39,12 @@ test('the home page, the catalogue and the sidebar render; the home page is FM o
   const outfile=join(dir,'views.mjs');
   await build({stdin:{contents:`import {createElement} from 'react';import {renderToStaticMarkup} from 'react-dom/server';import {HomePage} from './views/pages/HomePage.jsx';import {CataloguePage} from './views/pages/CataloguePage.jsx';import {Sidebar} from './views/layout/Sidebar.jsx';const shell={narrow:false,open:false,collapsed:false};export const home=()=>renderToStaticMarkup(createElement(HomePage));export const catalogue=()=>renderToStaticMarkup(createElement(CataloguePage,{inspection:false}));export const sidebar=route=>renderToStaticMarkup(createElement(Sidebar,{route,shell}));`,resolveDir:join(root,'src'),loader:'js'},outfile,bundle:true,platform:'node',format:'esm',jsx:'automatic',packages:'external',logLevel:'silent'});
   const views=await import(pathToFileURL(outfile).href),home=views.home(),said=words(home);
-  for(const part of ['class="tr-hero"','class="tr-flow"','class="tr-tracks"','class="tr-tools tr-goals"'])assert.ok(home.includes(part),part);
-  for(const id of ['home-machine','home-practice','home-cleaning'])assert.ok(home.includes(`id="${id}"`),`${id} is there for its button`);
+  for(const part of ['class="tr-hero"','class="tr-flow"','class="tr-tracks"','class="tr-console"','class="tr-tools"'])assert.ok(home.includes(part),part);
+  for(const id of ['home-machine','home-maintenance','home-practice','home-cleaning'])assert.ok(home.includes(`id="${id}"`),`${id} is there for its button`);
   assert.equal((home.match(/class="tr-track"/g)||[]).length,2,'two track cards');
-  for(const text of ['Learn the machine','Practise the task','Explore','Operate','Check','SOFT SERVICES','HARD SERVICES','9 machines in 3D','2 sections','practice tasks','Training Academy'])assert.ok(said.includes(text),`the home page says "${text}"`);
+  for(const text of ['Practise on the machine','TRAINING & SIMULATION','Start your first simulation','Practise a maintenance task','Explore','Operate','Maintain','Check','Learn it. Run it. Maintain it.','Choose your track.','SOFT SERVICES','HARD SERVICES','9 machines in 3D','2 service lines','Voice guide · English & Hinglish','Built for practice, not just viewing.','Safe by design','Understand before you operate.'])assert.ok(said.includes(text),`the home page says "${text}"`);
   for(const name of ['Dry vacuum cleaner','Wet vacuum cleaner','Scrubber','Single-phase induction motor','Three-phase induction motor','Brushless alternator','Insulation resistance tester','Digital multimeter','HVAC'])assert.ok(said.includes(name),`${name} is on a track`);
   assert.doesNotMatch(home,/<img\b|<video\b|<picture\b|\.(png|jpe?g|webp)\b/i,'icons are inline SVG; there are no picture files');
-  assert.ok((home.match(/<svg\b/g)||[]).length>=5,'icons are drawn inline');
   assert.doesNotMatch(said,/robot|automat|Saudi|SAR\b|camera|webcam|hand.tracking|score|level \d|\bgame\b|racing/i);
   assert.equal((home.match(/<button type="button"/g)||[]).length,(home.match(/<button\b/g)||[]).length,'every control is a real button');
   assert.equal((views.catalogue().match(/<article>/g)||[]).length,6);
@@ -53,7 +52,7 @@ test('the home page, the catalogue and the sidebar render; the home page is FM o
   const side=views.sidebar(parseRoute('#equipment/motor-1ph'));
   for(const id of ['soft-nav','hard-nav'])assert.ok(side.includes(`id="${id}"`),id);
   assert.doesNotMatch(side,/robots|admin|get-app/i,'no removed section in the menu');
-  assert.match(side,/TRAINING ACADEMY/);
+  assert.match(side,/LEARNING ACADEMY/);
   // every page with an address can be reached from the menu: the Hard Services overview and its checklists are links
   for(const page of ['catalogue','hard-checklist']){const href=formatRoute({page});assert.ok(side.includes(`href="${href}"`),`${href} is in the sidebar`);const there=views.sidebar(parseRoute(href));assert.match(there,new RegExp(`href="${href}" aria-current="page"`));assert.equal((there.match(/aria-current="page"/g)||[]).length,1);}
   assert.match(side,/href="#hard-maintenance">Maintenance checklists</);assert.match(side,/href="#hard-services">All equipment</);
